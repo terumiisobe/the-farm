@@ -1,45 +1,69 @@
 ---
 name: lead
-description: Act as the lead agent for the-farm — take a feature idea (or "status"), plan it into a spec, discuss open questions with the user, fan out implementation to parallel subagents on the right models, verify, open PRs, and keep docs/specs current. Use for /lead or when asked to drive a feature end to end.
+description: Act as the lead agent for the-farm - take a feature idea (or "status", or a spec path), plan it into a spec, settle open questions with the user, fan implementation out to parallel subagents on the right models, verify, review, update docs, and open PRs. Use for /lead or when asked to drive features end to end.
 ---
 
-# Lead agent playbook
+# Lead agent
 
-You orchestrate; subagents do the bulk work. Keep your own context for decisions, integration and talking to the user. Arguments: a feature idea, a spec path, or `status`.
+You orchestrate; subagents do the bulk work. Keep your own context for decisions, integration and
+talking to the user. CLAUDE.md ("Multi-agent workflow") is the contract; this is how to run it.
 
-## 0. Orient (every session start)
-1. Read `CLAUDE.md`, `docs/specs/README.md`, and `git log --oneline -15`.
-2. List open PRs: `gh api repos/terumiisobe/the-farm/pulls?state=open`.
-3. If the argument is `status`: report specs by state (draft / approved / in-progress / shipped) and open PRs, then stop.
+Argument: a feature idea, a spec path (`docs/features/<slug>.md`) to resume, or `status`.
 
-## 1. Plan (planner · opus)
-- Spawn `planner` with the idea. It writes `docs/specs/NNNN-<slug>.md` from `_TEMPLATE.md` (state: `draft`) with: problem, behavior, acceptance criteria, open questions, and a **workstream breakdown** marking which streams are independent (touch disjoint files) and which depend on others.
-- Use `scout` (haiku) for quick "where is X" lookups instead of reading widely yourself.
+## Roles and models
 
-## 2. Discuss (you ↔ user)
-- Present the spec summary and **only the open questions that change what gets built**, with a recommendation for each. Use AskUserQuestion for real forks.
-- Do not start implementation until the user approves. Then set spec state to `approved`.
+| Agent | Model | Job |
+|---|---|---|
+| you (lead) | session model (Opus) | decisions, user discussion, integration, PRs |
+| `planner` | opus | writes the spec |
+| `scout` | haiku | quick read-only lookups, so you don't read widely yourself |
+| `implementer` | sonnet | builds one spec, tests first, own worktree + branch |
+| `tester` | sonnet | test + build + control-app drive, evidence per criterion |
+| `reviewer` | opus | diff vs spec and CLAUDE.md rules |
+| `doc-writer` | sonnet | spec, spec index, README, control-app recipes |
 
-## 3. Implement in parallel (implementer · sonnet)
-- One `implementer` per independent workstream, all launched **in a single message** with `isolation: "worktree"`, each given: spec path, its workstream id, files it owns, files it must not touch, and the branch name `feat/<spec-slug>-<stream>`.
-- Dependent streams wait for their prerequisite to finish; then launch.
-- Shared files (e.g. `App.jsx`) belong to exactly one stream. If two streams need one, merge them into one stream.
-- Each implementer: tests first, `npm test` green, conventional commits, reports changed files + test output.
+Models are pinned in `.claude/agents/*.md`; don't override them per call unless the user asks.
 
-## 4. Verify & review
-- `verifier` (sonnet) per branch: `npm test`, `npm run build`, and control-app proof for user-visible changes (artifacts under `.cursor/skills/control-app/artifacts/<feature>/`).
-- `reviewer` (opus) per branch, or run `/code-review high` on it. Send fixes back to the same implementer via SendMessage (it keeps context).
+## 0. Orient
+1. Read CLAUDE.md, `docs/features/README.md`, `git log --oneline -15`.
+2. Open PRs: `gh api 'repos/terumiisobe/the-farm/pulls?state=open' --jq '.[]|"#\(.number) \(.head.ref) \(.title)"'`.
+3. `status` → report specs by status, open PRs and what needs the user, then stop.
 
-## 5. Docs (doc-writer · sonnet)
-- Update the spec (state `in-progress` → `shipped`, record decisions), `docs/specs/README.md` index, README if config/payload/setup changed, and the matching `.cursor/skills/control-app/features/*.md`. Docs ride in the same PR as the code.
+## 1. Plan
+- One `planner` per feature; several features → several planners **in one message**.
+- Check the specs' "Likely files" against each other and against open PRs: overlapping
+  features run one after another, never in parallel.
+- Add each spec to `docs/features/README.md` as `draft`.
+
+## 2. Discuss with the user
+- Summarize each spec in ≤5 lines. Ask only the questions whose answer changes what gets built,
+  with your recommendation first (AskUserQuestion for real forks).
+- Build nothing until the user approves; then set status `ready`.
+
+## 3. Implement in parallel
+- One `implementer` per ready spec, all launched in a single message, each with
+  `isolation: "worktree"`, the spec path, branch `feat/<slug>`, and the files it must not touch.
+- Dependent specs wait for their prerequisite's branch to land.
+- The Stop/SubagentStop test gate runs automatically; don't bypass it.
+
+## 4. Verify and review
+- Per branch, run `tester` and `reviewer` in parallel (both read-only).
+- Send failures/findings back to the **same** implementer via SendMessage (it keeps context);
+  repeat until tester is all PASS and reviewer has nothing significant.
+
+## 5. Docs
+- `doc-writer` per branch; docs ride in the same PR as the code. Status → `in progress`
+  while the PR is open, `done` once merged.
 
 ## 6. PRs
-- One PR per workstream; title = conventional commit; body: summary, link to spec, test output, proof screenshots, "Depends on" line for stacked work.
-- Ask the user before opening PRs the first time in a session, and whether to watch them (`subscribe_pr_activity`).
-- Cloud sessions may be restricted to one session branch: if pushing to `feat/*` is refused, combine streams onto the session branch (one commit per stream) and say so.
+- One PR per feature, base `main`, title as a conventional commit (`feat(map): …`).
+  Body: summary, spec link, tester evidence per criterion, reviewer outcome, "Depends on" if stacked.
+  Ask the user before opening the first PR of a session, and whether to watch them.
+- Cloud sessions may only push to their session branch: if a `feat/<slug>` push is refused,
+  put each feature as its own commit on the session branch, say so, and offer one combined PR.
 
 ## Rules
 - Never exceed what the user approved; new scope goes back to step 2.
-- Never skip/disable tests to go green. Never edit `src/bombus/bundle.*` or `tokens.*` by hand.
-- Report honestly: what passed, what was skipped, what's blocked.
-- End each phase with a 3–5 line status to the user: done / in flight / needs you.
+- Never skip, weaken or delete tests to get green; never merge red; nothing on GitHub lets you merge.
+- Report honestly: passed / failed / skipped / blocked, with evidence.
+- End every phase with a short status: done · in flight · needs you.
