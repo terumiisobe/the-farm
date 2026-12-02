@@ -13,7 +13,7 @@ red on a coin flip, without weakening what it proves about the README "Basemap" 
 - The tests read the map image **synchronously** right after `await screen.findByRole("heading")`:
   `src/App.test.jsx:184`, `:195`, `:240` (`container.querySelector(".bb-map__image").getAttribute(...)`).
 - The `<h1>` appears in the same commit that mounts `HiveMap`, but `HiveMap` paints no layers until
-  `view && size.w` (`src/bombus/bundle.js:367`). `size` is set in a layout effect
+  `view && size.w` (`src/bombus/bundle.js:373`). `size` is set in a layout effect
   (`bundle.js:229-236`); `view` is set in a **passive** effect (`bundle.js:237-239`), so that
   re-render is a new Scheduler task queued with `setImmediate` (`node_modules/scheduler/.../scheduler.development.js:551-564`).
 - `findByRole` resolves via RTL `asyncWrapper`, which yields only one `setTimeout(0)`
@@ -29,7 +29,7 @@ red on a coin flip, without weakening what it proves about the README "Basemap" 
 - Related weak assertions: `expect(container.querySelector(".bb-map__tile")).toBeNull()` at
   `:185`, `:221`, `:241` passes trivially while the map is still unpainted, so today it proves nothing.
 - Measured: `npx vitest run src/App.test.jsx` failed 1/30 (at `App.test.jsx:184`, the first image
-  test in the file, same race). The full `npm test` passed 0/20 failing on this machine, so the
+  test in the file, same race). The full `npm test` had 0 failures in 20 runs on this machine, so the
   rate depends on machine load: pass/fail counts alone are weak evidence. An in-process stress loop of the same render+findBy+query pattern
   failed on its first (cold) iteration. Adding a `waitFor` for a painted layer passed 5×300/300.
 
