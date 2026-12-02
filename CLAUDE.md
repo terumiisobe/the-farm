@@ -23,12 +23,14 @@ Run a single test file: `npx vitest run src/data/resolveBasemap.test.js`.
 
 - `src/App.jsx` — loads the farm snapshot, picks the basemap, holds `WHATSAPP_URL`.
 - `src/Dashboard.jsx` — the one screen (loading / ready / failed).
-- `src/data/` — pure logic, each module with a sibling `*.test.js`:
-  `farmSnapshot` (env + `GET /v1/meliponarios/{id}`), `resolveBasemap`,
-  `resolveFarmView`, `statusMap`, `mapScale`. `example-farm.json` is a test fixture only.
-- `src/bombus/` — the Bombus design system, **vendored**. Do not hand-edit
-  `bundle.js`, `bundle.css`, `tokens.*`, `bombus.d.ts`. The `*.test.jsx` files there
-  are ours and may change. Component props are documented in `bombus.d.ts`.
+- `src/data/` — pure logic: `farmSnapshot` (env + `GET /v1/meliponarios/{id}`),
+  `resolveBasemap`, `resolveFarmView`, `mapScale` (each has a sibling `*.test.js`) and
+  `statusMap` (no unit test yet — only covered indirectly; add one when you touch it).
+  `shippedDefaults.test.js` guards the shipped defaults. `example-farm.json` is a test fixture only.
+- `src/bombus/` — the Bombus design system, **vendored**: every file there except the
+  `*.test.jsx` files is copied from upstream (`index.js`, `react-global.js`, `bundle.*`,
+  `tokens.*`, `bombus.d.ts`, `fonts/`). Never hand-edit them; the `*.test.jsx` files are ours.
+  Component props are documented in `bombus.d.ts`.
 - `public/assets/` — logo, hive icon, farm still image.
 
 ## Rules
@@ -49,10 +51,12 @@ matching `features/*.md` recipe first). It launches Vite against a local mock AP
 from `example-farm.json`, so no backend or env file is needed:
 
 ```bash
+npm ci                                         # first, in a fresh worktree (launch would run npm install)
 export CONTROL_APP_RUN_ID="feat-$(date +%s)"   # unique per agent
 export CONTROL_APP_PORT=5173                   # pick a free port per agent
 export CONTROL_APP_MOCK_PORT=8791              # pick a free port per agent
-export CONTROL_APP_CHROME_BIN=/opt/pw-browsers/chromium   # in Claude cloud sessions, if no system Chrome
+export CONTROL_APP_ARTIFACTS="/tmp/control-app-evidence/$CONTROL_APP_RUN_ID"  # don't overwrite committed evidence
+# export CONTROL_APP_CHROME_BIN=/opt/pw-browsers/chromium  # only if no system Chrome is found
 export PATH="$PWD/.cursor/skills/control-app/scripts:$PATH"
 control-app launch && control-app doctor
 # … drive with `control-app browser …`, save evidence …
@@ -60,6 +64,8 @@ control-app cleanup
 ```
 
 Never kill processes by name (`pkill vite`) — other agents may be running their own instance.
+The default artifacts dir `.cursor/skills/control-app/artifacts/` is committed evidence; write
+there only when you mean to update it in the PR.
 
 ## Multi-agent workflow
 
@@ -67,8 +73,14 @@ One feature = one spec = one branch = one agent = one PR.
 
 1. Spec: `docs/features/<slug>.md`, from `docs/features/_template.md`.
 2. Branch: `feat/<slug>`. Parallel agents each work in their own git worktree.
-3. Agents in `.claude/agents/`: `planner` (writes the spec, read-only on code),
-   `implementer` (builds it with tests), `tester` (runs tests + drives the real app),
-   `reviewer` (read-only review of the diff against the spec).
-4. A Stop hook runs `npm test` whenever `src/` changed; CI runs test + build on every PR.
-5. Don't merge red. Features touching the same files run one after another, not in parallel.
+3. Agents in `.claude/agents/`: `planner` (writes the spec), `implementer` (builds it with
+   tests), `tester` (runs tests + drives the real app), `reviewer` (reviews the diff against
+   the spec). Planner, tester and reviewer are told not to edit code, but that is enforced by
+   their prompts, not by permissions — they still have Bash.
+4. Test gate: `.claude/hooks/run-tests.sh` runs on Stop and SubagentStop in the agent's own
+   checkout. If `src/` or build config changed (uncommitted, or committed since `main`) it runs
+   `npm test` and blocks the stop on failure, up to 3 times in a row, then lets it through with
+   a warning. CI (test + build on every PR) is the hard gate.
+5. Parallel agents must use separate worktrees: in a shared checkout one agent's half-done
+   edits fail another agent's gate, and `npm ci` replaces `node_modules` under the other.
+6. Don't merge red. Features touching the same files run one after another, not in parallel.

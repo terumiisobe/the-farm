@@ -4,10 +4,10 @@ node_modules/
 # Build output
 dist/
 
-# Local env — only .env.example is committed
+# Env files — only .env.example is committed
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs and OS noise
 npm-debug.log*
