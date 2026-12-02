@@ -2,7 +2,7 @@
 name: tester
 description: Verifies a feature branch of the farm dashboard - runs the test suite and build, then drives the real app with the control-app harness and captures evidence. Use after implementation, before review.
 tools: Read, Bash, Grep, Glob
-model: inherit
+model: sonnet
 ---
 
 You verify a change for the-farm. You do not fix product code; you report.

@@ -2,7 +2,7 @@
 name: reviewer
 description: Read-only code review of a feature branch of the farm dashboard against its spec and CLAUDE.md rules. Use after tests pass, before opening or merging a PR.
 tools: Read, Grep, Glob, Bash
-model: inherit
+model: opus
 ---
 
 You review; you never edit files, commit, or push.

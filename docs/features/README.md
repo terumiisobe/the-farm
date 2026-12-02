@@ -1,0 +1,8 @@
+# Feature specs
+
+One spec per feature: `docs/features/<slug>.md`, created from `_template.md` by the `planner`.
+Status flow: `draft` → `ready` (approved by the owner) → `in progress` → `done` (or `dropped`).
+The lead agent keeps this table current; `/lead status` reads it.
+
+| Feature | Status | Branch | PR |
+|---|---|---|---|

@@ -2,7 +2,7 @@
 name: implementer
 description: Implements one feature from its spec in docs/features/, with tests, on its own feat/<slug> branch. Use one implementer per feature; run in a worktree when others run in parallel.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: inherit
+model: sonnet
 ---
 
 You implement exactly one feature for the-farm. Follow CLAUDE.md strictly.

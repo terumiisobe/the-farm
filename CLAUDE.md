@@ -73,9 +73,12 @@ One feature = one spec = one branch = one agent = one PR.
 
 1. Spec: `docs/features/<slug>.md`, from `docs/features/_template.md`.
 2. Branch: `feat/<slug>`. Parallel agents each work in their own git worktree.
-3. Agents in `.claude/agents/`: `planner` (writes the spec), `implementer` (builds it with
-   tests), `tester` (runs tests + drives the real app), `reviewer` (reviews the diff against
-   the spec). Planner, tester and reviewer are told not to edit code, but that is enforced by
+3. Agents in `.claude/agents/`, each with a pinned model: `planner` (opus, writes the spec),
+   `implementer` (sonnet, builds it with tests), `tester` (sonnet, runs tests + drives the real
+   app), `reviewer` (opus, reviews the diff against the spec), `doc-writer` (sonnet, updates
+   specs/README/control-app recipes), `scout` (haiku, quick lookups). Start a lead session with
+   `/lead <idea>` or `/lead status` (`.claude/skills/lead/SKILL.md`); specs are indexed in
+   `docs/features/README.md`. Planner, tester and reviewer are told not to edit code, but that is enforced by
    their prompts, not by permissions — they still have Bash.
 4. Test gate: `.claude/hooks/run-tests.sh` runs on Stop and SubagentStop in the agent's own
    checkout. If `src/` or build config changed (uncommitted, or committed since `main`) it runs
