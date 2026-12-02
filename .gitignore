@@ -1,0 +1,18 @@
+# Dependencies (install with `npm ci`)
+node_modules/
+
+# Build output
+dist/
+
+# Local env — only .env.example is committed
+.env
+.env.local
+.env.*.local
+
+# Logs and OS noise
+npm-debug.log*
+.DS_Store
+
+# Claude Code per-user settings and worktrees
+.claude/settings.local.json
+.claude/worktrees/
