@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App, { probeTile } from "./App.jsx";
 
@@ -146,10 +146,18 @@ function apiFarm(name, hives = [{
   };
 }
 
+// The <h1> commits before HiveMap paints a basemap layer (its `view` is set in a
+// passive effect, one Scheduler task later). Wait for a painted layer before
+// reading the map DOM, so `.bb-map__tile` → toBeNull() checks run against a real map.
+async function waitForMapPaint(container) {
+  await waitFor(() => expect(container.querySelector(".bb-map__image, .bb-map__tile")).not.toBeNull());
+}
+
 async function renderApiFarm(name, images) {
   vi.stubGlobal("fetch", async () => snapshotResponse(apiFarm(name)));
   const view = render(<App source={API} />);
   await screen.findByRole("heading", { level: 1, name });
+  await waitForMapPaint(view.container);
   return view;
 }
 
@@ -237,6 +245,7 @@ describe("App", () => {
       const { container } = render(<App source={API} />);
 
       expect(await screen.findByRole("heading", { level: 1, name: "Sítio Still" })).toBeTruthy();
+      await waitForMapPaint(container);
       expect(container.querySelector(".bb-map__image").getAttribute("src")).toBe("/assets/farm-basemap.png");
       expect(container.querySelector(".bb-map__tile")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("");

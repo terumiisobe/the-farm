@@ -1,6 +1,6 @@
 # Fix flaky "falls back to EOX once" test
 
-**Status:** ready
+**Status:** done
 **Branch:** `feat/fix-flaky-eox-fallback`
 
 ## Goal
