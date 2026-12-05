@@ -9,6 +9,9 @@ One or two sentences: what the farm operator gets and why.
 ## Behavior
 What the user sees and does, using the Portuguese UI copy exactly as it will appear.
 
+## Visuals
+Mockup, chart or diagram links made by the lead (private Claude artifacts), or "none".
+
 ## Acceptance criteria
 - [ ] Each item checkable by a test or a `control-app` drive.
 - [ ] …
