@@ -239,6 +239,7 @@ describe("App", () => {
       const { container } = render(<App source={API} />);
 
       expect(await screen.findByRole("heading", { level: 1, name: "Sítio Still" })).toBeTruthy();
+      await waitFor(() => expect(container.querySelector(".bb-map__image")).not.toBeNull());
       expect(container.querySelector(".bb-map__image").getAttribute("src")).toBe("/assets/farm-basemap.png");
       expect(container.querySelector(".bb-map__tile")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("");
