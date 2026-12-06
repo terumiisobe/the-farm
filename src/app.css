@@ -1,3 +1,20 @@
+/*
+ * App aliases for design tokens the vendored tokens.css does not ship yet.
+ * Each is built from existing tokens only; swap for the real token when Bombus ships it.
+ */
+:root {
+  /* space-screen (24px): side margin of the page. */
+  --app-screen: var(--space-5);
+  /* space-header-gap (20px): header top offset and gap between header and map. */
+  --app-header-gap: calc(var(--space-4) + var(--space-1));
+  /* radius-lg (24px): cards, map frame, sheets. */
+  --app-radius-card: calc(var(--radius-lg) + var(--space-1));
+  /* Bombus map-control size (40px): width of the vendored zoom column. */
+  --app-ctl: calc(var(--space-6) + var(--space-2));
+  /* Height of the floating phone header card: 60px honey block + padding. */
+  --app-phone-header: calc(60px + 2 * var(--space-3));
+}
+
 html,
 body {
   height: 100%;
@@ -17,31 +34,66 @@ body {
 }
 
 .page {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   max-width: none;
   height: 100vh;
   height: 100dvh;
   margin: 0;
-  padding: 0;
+  padding: var(--app-header-gap) var(--app-screen) var(--app-screen);
   display: flex;
   flex-direction: column;
+  gap: var(--app-header-gap);
   overflow: hidden;
+  background: var(--surface);
 }
 
+/* ---------- Page ovals (decor) ---------- */
+.page-ovals {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.oval {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+
+.oval--vanilla ellipse { fill: var(--honey-vanilla); }
+.oval--jasmine ellipse { fill: var(--honey-jasmine); }
+.oval--cornsilk ellipse { fill: var(--honey-cornsilk); }
+.oval--naples ellipse { fill: var(--honey-naples); opacity: 0.7; }
+.oval--amber ellipse { fill: var(--amber); opacity: 0.55; }
+
+.oval--tr { left: 90%; top: 3%; }
+.oval--tr-sm { left: 70%; top: 7%; }
+.oval--tc { left: 42%; top: 0; }
+.oval--bl { left: 1%; top: 98%; }
+.oval--br { left: 98%; top: 98%; }
+.oval--bc { left: 53%; top: 98%; }
+
+/* ---------- Header ---------- */
 .top {
+  position: relative;
+  z-index: 1;
   box-sizing: border-box;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: nowrap;
-  /* Lock the cream band at 68px — min-height alone grows to ~81px around BotLink. */
-  min-height: 68px;
-  height: 68px;
-  padding: var(--space-2) var(--space-4);
-  border-bottom: var(--stroke-hairline) solid var(--line);
+  gap: var(--space-5);
+  background: transparent;
+}
+
+.top__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
 }
 
 .top h1 {
@@ -51,32 +103,36 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 24px;
-  font-weight: 600;
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.map-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  /* Forest letterbox behind the still — not cream/cocoa empty canvas. */
-  background: #121f18;
+.top__address {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--ink-muted);
 }
 
-.map-stage > .bb-map {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-  border-radius: 0;
-  background: #121f18;
+.top__total {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--ink-muted);
 }
 
-/* Header WhatsApp: same BotLink chrome, scaled to fit the 68px band (~52px tall). */
+.honey-block {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.honey-block__tile { fill: var(--primary); }
+.honey-block__pot { fill: var(--surface); }
+
+/* ---------- WhatsApp BotLink ---------- */
 .wa-header {
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -84,44 +140,83 @@ body {
   max-width: 100%;
   min-width: 44px;
   min-height: 52px;
-  padding: 6px 8px 6px 6px;
-  gap: var(--space-2);
+  padding: 6px var(--space-4) 6px 6px;
+  gap: var(--space-3);
+  border: 0;
+  background: var(--primary);
+  box-shadow: var(--shadow-raised);
+}
+
+.wa-header:hover {
+  background: var(--honey-naples);
 }
 
 .wa-header .bb-botlink__icon {
   width: 40px;
   height: 40px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cocoa);
+  color: var(--primary);
 }
 
 .wa-header .bb-botlink__title {
   flex: none;
   white-space: nowrap;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
 }
 
 .wa-header .bb-botlink__go {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   margin-right: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--honey-cornsilk);
 }
 
-.load-notice {
+/* ---------- Map stage ---------- */
+.map-stage {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  min-height: 0;
-  padding: var(--space-6) var(--space-4);
+  overflow: hidden;
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--shadow-raised);
+  /* Letterbox behind the still. */
+  background: var(--cocoa);
 }
 
-.load-notice p {
-  margin: 0;
-  max-width: 36rem;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
+.map-stage > .bb-map {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--cocoa);
+}
+
+/* The app renders its own legend and hive card; hide the vendored ones. */
+.map-stage .bb-map__details,
+.map-stage .bb-map__legend {
+  display: none;
+}
+
+.map-stage .bb-map__panel {
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+}
+
+.map-stage .bb-map__ctl + .bb-map__ctl {
+  border-top: 0;
 }
 
 .map-status {
@@ -135,6 +230,491 @@ body {
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
-  color: #fdf8e1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+  color: var(--ink-inverse);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--cocoa) 90%, transparent);
+}
+
+/* ---------- Legend card ---------- */
+.map-legend {
+  position: absolute;
+  z-index: 10;
+  top: var(--space-4);
+  left: var(--space-4);
+  box-sizing: border-box;
+  width: 260px;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+
+.map-legend__total {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+}
+
+.map-legend__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.map-legend__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.map-legend__count {
+  min-width: var(--space-4);
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* ---------- Hive card (desktop) ---------- */
+.hive-card {
+  position: absolute;
+  z-index: 11;
+  top: var(--space-4);
+  /* Sits left of the vendored zoom controls (--app-ctl + gaps). */
+  right: calc(var(--space-4) + var(--app-ctl) + var(--space-3));
+  box-sizing: border-box;
+  width: 470px;
+  max-width: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--shadow-raised);
+}
+
+.hive-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.hive-card__box {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--honey-cornsilk);
+}
+
+.hive-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hive-card__eyebrow {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.hive-card__code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 34px;
+  line-height: 36px;
+  font-weight: 600;
+}
+
+.hive-card__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--honey-cornsilk);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.hive-card__close:hover {
+  background: var(--honey-vanilla);
+}
+
+.hive-card__close:focus-visible,
+.hive-sheet__grab:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-ring);
+  outline-offset: calc(var(--space-1) / 2);
+}
+
+.hive-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow: auto;
+}
+
+.hive-card__species {
+  align-self: flex-start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--honey-vanilla);
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.hive-card__tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.hive-card__tile {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--honey-cornsilk);
+}
+
+.hive-card__tile dt {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.hive-card__tile dd {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.hive-card__notes,
+.hive-card__visits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.hive-card__label {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.hive-card__visits .hive-card__label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hive-card__note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--honey-lemon-chiffon);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.hive-card__note.is-empty {
+  color: var(--ink-muted);
+}
+
+.hive-card__visits ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hive-card__visits li {
+  display: flex;
+  gap: var(--space-3);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.hive-card__visit-date {
+  flex: none;
+  width: 96px;
+  color: var(--ink-muted);
+}
+
+/* ---------- Hive sheet (phone) ---------- */
+.hive-sheet {
+  position: absolute;
+  z-index: 11;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  box-sizing: border-box;
+  max-height: 70%;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--shadow-raised);
+}
+
+.hive-sheet.is-collapsed {
+  background: var(--honey-vanilla);
+  padding-bottom: var(--space-3);
+}
+
+.hive-sheet__grab {
+  align-self: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.hive-sheet__bar {
+  display: block;
+  width: 40px;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+}
+
+.hive-sheet__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hive-sheet__summary .hive-card__box {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+}
+
+.hive-sheet__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hive-sheet__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hive-sheet .hive-card__code {
+  font-size: 32px;
+  line-height: 36px;
+}
+
+.hive-sheet__text {
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--ink-muted);
+}
+
+.hive-sheet .hive-card__body {
+  padding: var(--space-3) var(--space-1) 0;
+  overflow: visible;
+}
+
+/* ---------- Notice states ---------- */
+.notice-area {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--app-radius-card);
+  background: var(--surface-sunken);
+}
+
+.notice-pots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.notice-pots svg {
+  position: absolute;
+  fill: var(--honey-vanilla);
+  opacity: 0.6;
+}
+
+.notice-pots__a { left: 8%; top: 12%; }
+.notice-pots__b { right: 10%; top: 20%; }
+.notice-pots__c { right: 22%; bottom: 12%; }
+
+.notice-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 560px;
+  max-width: calc(100% - 2 * var(--space-4));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  text-align: center;
+  background: var(--surface-raised);
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--shadow-raised);
+}
+
+.notice-card p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+}
+
+.notice-card .bb-btn {
+  border-color: transparent;
+  background: var(--honey-cornsilk);
+}
+
+.notice-card .bb-btn:hover {
+  background: var(--honey-vanilla);
+}
+
+.notice-art {
+  width: 72px;
+  height: 72px;
+}
+
+.notice-art__a { fill: var(--honey-naples); }
+.notice-art__b { fill: var(--honey-vanilla); }
+
+/* ---------- Phone (< 640px) ---------- */
+.page.is-narrow {
+  padding: 0;
+  gap: 0;
+}
+
+.is-narrow .top {
+  position: absolute;
+  z-index: 12;
+  top: var(--space-3);
+  left: var(--space-3);
+  right: var(--space-3);
+  box-sizing: border-box;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--app-radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.is-narrow .top > * {
+  position: relative;
+}
+
+.is-narrow .top > .card-ovals {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 120px;
+  height: 84px;
+}
+
+.page.is-narrow .map-stage .bb-map__controls {
+  top: calc(var(--space-3) + var(--app-phone-header) + var(--space-3));
+}
+
+.card-ovals__a { fill: var(--honey-vanilla); }
+.card-ovals__b { fill: var(--honey-jasmine); }
+
+.is-narrow .honey-block {
+  width: 60px;
+  height: 60px;
+}
+
+.is-narrow .top h1 {
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.is-narrow .map-stage,
+.is-narrow .notice-area {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.is-narrow .notice-card p {
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.wa-bar {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: flex;
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+.wa-bar .wa-header {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.wa-bar .wa-header .bb-botlink__title {
+  flex: 1;
+  white-space: normal;
 }

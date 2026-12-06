@@ -1,6 +1,6 @@
 # Proposta A restyle
 
-**Status:** ready
+**Status:** in progress
 **Branch:** `feat/proposta-a-restyle`
 
 ## Goal
@@ -23,7 +23,7 @@ Desktop (≥ 640px):
   `Desenvolvendo`, `Recuperando`, `Perdida`, `Vendida`, in Bombus order) with its count in a
   right-aligned column. It never says "setores". The rows are plain text, not toggles (see
   Decisions).
-- Clicking a hive opens the hive card at the map's right edge, a `<section>` named
+- Clicking a hive opens the hive card at the map's right side, immediately left of the vendored zoom controls (accepted: flush right would cover them and moving them is out of scope), a `<section>` named
   "Detalhes da colmeia 10". It contains a `primary` header band (hive box on a `honey-cornsilk`
   tile, "Colmeia" label, hive code at about 34px, `StatusBadge`, a round × named
   "Fechar detalhes"), an optional species chip (common name + italic Latin name, shown only
@@ -177,12 +177,14 @@ and space; Imagery and icons; Layout), `docs/design/bombus/tokens.json`,
 - Moving the map zoom controls or changing basemap, zoom-cap or status-line logic.
 
 ## Open questions
-1. Dropping the legend's per-status show/hide filter (the `map-legend-filter` recipe) follows
-   the mockup. Confirm, or keep the toggles (that needs a vendored `HiveMap` prop upstream).
-2. On phone, is the legend's per-status breakdown really dropped (only the total in the
-   header)? Default: yes, as in `Phone.dc.html`.
-3. On phone, the ready-state BotLink placement isn't shown in `Phone.dc.html`. Default: a
-   bottom bar below the map, per the BotLink rules.
+All settled by the user:
+1. **Decided:** the legend's per-status show/hide filter (the `map-legend-filter` recipe) is dropped,
+   matching the mockup. Tests covering that removed feature were removed or adjusted; no other test
+   was weakened.
+2. **Decided:** on phone the legend's per-status breakdown is dropped. The header card shows only
+   the total ("21 colmeias ao todo"), with no per-status counts.
+3. **Decided:** on phone the WhatsApp `BotLink` sits in a bar below the map. The "Fechar detalhes"
+   button on the phone sheet stays (accessibility).
 
 ## Risks / conflicts
 - No other open specs (`docs/features/README.md` was empty), so there is no parallel conflict.

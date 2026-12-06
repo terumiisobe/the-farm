@@ -1,7 +1,7 @@
 # Bombus — starter
 
 A ready-to-run React 18 + Vite app with the Bombus design system wired in: the
-dashboard (farm name from the API, view-only hive map, WhatsApp link).
+dashboard (farm name from the API, view-only hive map, hive card, WhatsApp link).
 
 ## Run it
 
@@ -28,10 +28,15 @@ src/
     farmSnapshot.js    reads the Vite env and GET /v1/meliponarios/{id}
     resolveBasemap.js  picks the farm still, EOX tiles, or the sample image
     resolveFarmView.js chooses where the camera looks from hive GPS, farm centre, or a still box
+    hiveSummary.js     legend counts, total line, DD/MM/AAAA dates, "há N dias", phone sheet summary
     statusMap.js       turns your backend's hives into what the map expects
-  Dashboard.jsx        the app's single screen (loading / ready / failed)
+  Dashboard.jsx        the app's single screen (loading / ready / failed): honey-block header, map stage, notice card
+  HiveCard.jsx         hive details: desktop card and phone bottom sheet (replaces the vendored HiveDetails panel, hidden in app.css)
+  MapLegend.jsx        "N colmeias ao todo" plus one row per status present (replaces the vendored legend, hidden in app.css; no per-status filter)
+  Decor.jsx            inline aria-hidden SVGs: honey block, page ovals, notice art
+  useNarrow.js         matchMedia hook for the phone layout (< 640px)
   App.jsx              loads the farm snapshot and selects the basemap
-  app.css              page layout (tokens only)
+  app.css              page layout, app token aliases, overrides of vendored classes (tokens only)
 public/assets/         logo (transparent), hive-box icon, farm satellite image
 ```
 
