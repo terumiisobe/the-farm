@@ -1,6 +1,6 @@
 # Proposta A restyle
 
-**Status:** ready
+**Status:** in progress
 **Branch:** `feat/proposta-a-restyle`
 
 ## Goal
