@@ -74,7 +74,7 @@ export default function HiveCard({ hive, today, narrow = false, onClose }) {
           <span className="hive-card__box"><HiveIcon size={32} /></span>
           <div className="hive-card__title">
             <span className="hive-card__eyebrow">Colmeia</span>
-            <h2 className="hive-card__code">{String(hive.code)}</h2>
+            <h2 className="hive-card__code" aria-label={`Colmeia ${hive.code}`}>{String(hive.code)}</h2>
           </div>
           <StatusBadge status={hive.status} />
           <CloseButton onClose={onClose} />
@@ -100,7 +100,7 @@ export default function HiveCard({ hive, today, narrow = false, onClose }) {
         <span className="hive-card__box"><HiveIcon size={28} /></span>
         <div className="hive-sheet__main">
           <div className="hive-sheet__line">
-            <h2 className="hive-card__code">{String(hive.code)}</h2>
+            <h2 className="hive-card__code" aria-label={`Colmeia ${hive.code}`}>{String(hive.code)}</h2>
             <StatusBadge status={hive.status} size="sm" />
           </div>
           {summary ? <span className="hive-sheet__text">{summary}</span> : null}

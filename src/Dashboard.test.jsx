@@ -315,6 +315,15 @@ describe("Dashboard Escape outside the map surface", () => {
     expect(screen.getByRole("region", { name: "Detalhes da colmeia 10" })).toBeTruthy();
   });
 
+  it("leaves focus alone when Escape is pressed on a zoom button with no card open", () => {
+    showReady();
+    const zoomIn = screen.getByRole("button", { name: "Aproximar" });
+    zoomIn.focus();
+    expect(document.activeElement).toBe(zoomIn);
+    fireEvent.keyDown(zoomIn, { key: "Escape" });
+    expect(document.activeElement).toBe(zoomIn);
+  });
+
   it("returns focus to the map surface after closing the card", () => {
     showReady();
     fireEvent.click(hive10());

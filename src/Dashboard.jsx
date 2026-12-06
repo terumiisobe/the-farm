@@ -60,8 +60,9 @@ export default function Dashboard({ view, whatsappUrl, onRetry, today }) {
     if (event.key !== "Escape") return;
     const surface = surfaceOf();
     // Outside the surface (card, zoom buttons, grab bar) the map never sees Escape: forward it.
-    if (surface && !surface.contains(event.target)) closeCard();
-    else setSelected(null);
+    if (surface && !surface.contains(event.target)) {
+      if (selected) closeCard();
+    } else setSelected(null);
   }
 
   const whatsapp = <BotLink className="wa-header" href={whatsappUrl} title="WhatsApp" />;

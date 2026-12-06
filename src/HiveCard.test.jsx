@@ -88,6 +88,7 @@ describe("HiveCard (desktop)", () => {
     expect(levels[0]).toBe(2);
     expect(levels).not.toContain(1);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("10");
+    expect(screen.getByRole("heading", { level: 2, name: "Colmeia 10" })).toBeTruthy();
   });
 
   it("has no grab bar on desktop", () => {
