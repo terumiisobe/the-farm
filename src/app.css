@@ -9,6 +9,10 @@
   --app-header-gap: calc(var(--space-4) + var(--space-1));
   /* radius-lg (24px): cards, map frame, sheets. */
   --app-radius-card: calc(var(--radius-lg) + var(--space-1));
+  /* Bombus map-control size (40px): width of the vendored zoom column. */
+  --app-ctl: calc(var(--space-6) + var(--space-2));
+  /* Height of the floating phone header card: 60px honey block + padding. */
+  --app-phone-header: calc(60px + 2 * var(--space-3));
 }
 
 html,
@@ -89,7 +93,7 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--space-1) / 2);
 }
 
 .top h1 {
@@ -290,8 +294,8 @@ body {
   position: absolute;
   z-index: 11;
   top: var(--space-4);
-  /* Sits left of the vendored zoom controls (40px + gaps). */
-  right: calc(var(--space-4) + 40px + var(--space-3));
+  /* Sits left of the vendored zoom controls (--app-ctl + gaps). */
+  right: calc(var(--space-4) + var(--app-ctl) + var(--space-3));
   box-sizing: border-box;
   width: 470px;
   max-width: calc(100% - 2 * var(--space-4));
@@ -339,6 +343,7 @@ body {
 }
 
 .hive-card__code {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 34px;
   line-height: 36px;
@@ -367,7 +372,7 @@ body {
 .hive-card__close:focus-visible,
 .hive-sheet__grab:focus-visible {
   outline: var(--stroke-focus) solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: calc(var(--space-1) / 2);
 }
 
 .hive-card__body {
@@ -401,7 +406,7 @@ body {
 .hive-card__tile {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--space-1) / 2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--honey-cornsilk);
@@ -665,6 +670,10 @@ body {
   right: 0;
   width: 120px;
   height: 84px;
+}
+
+.page.is-narrow .map-stage .bb-map__controls {
+  top: calc(var(--space-3) + var(--app-phone-header) + var(--space-3));
 }
 
 .card-ovals__a { fill: var(--honey-vanilla); }

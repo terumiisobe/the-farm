@@ -23,7 +23,7 @@ Desktop (≥ 640px):
   `Desenvolvendo`, `Recuperando`, `Perdida`, `Vendida`, in Bombus order) with its count in a
   right-aligned column. It never says "setores". The rows are plain text, not toggles (see
   Decisions).
-- Clicking a hive opens the hive card at the map's right edge, a `<section>` named
+- Clicking a hive opens the hive card at the map's right side, immediately left of the vendored zoom controls (accepted: flush right would cover them and moving them is out of scope), a `<section>` named
   "Detalhes da colmeia 10". It contains a `primary` header band (hive box on a `honey-cornsilk`
   tile, "Colmeia" label, hive code at about 34px, `StatusBadge`, a round × named
   "Fechar detalhes"), an optional species chip (common name + italic Latin name, shown only

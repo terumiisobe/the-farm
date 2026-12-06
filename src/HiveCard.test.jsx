@@ -82,6 +82,14 @@ describe("HiveCard (desktop)", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps heading levels contiguous under the page h1", () => {
+    show();
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName[1]));
+    expect(levels[0]).toBe(2);
+    expect(levels).not.toContain(1);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("10");
+  });
+
   it("has no grab bar on desktop", () => {
     show();
     expect(screen.queryByRole("button", { name: /ficha/ })).toBeNull();

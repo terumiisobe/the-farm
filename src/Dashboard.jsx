@@ -42,16 +42,26 @@ export default function Dashboard({ view, whatsappUrl, onRetry, today }) {
     setSelected(null);
   }, [view.mapKey, ready]);
 
+  const surfaceOf = () => stageRef.current && stageRef.current.querySelector('[role="application"]');
+
   // The vendored map clears its own selection on Escape without calling onSelect,
-  // so closing the card replays Escape on the map surface to keep both in sync.
+  // so closing the card replays Escape on the map surface to keep both in sync,
+  // then returns focus to the surface (the focused close button is about to unmount).
   function closeCard() {
-    const surface = stageRef.current && stageRef.current.querySelector('[role="application"]');
-    if (surface) surface.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    const surface = surfaceOf();
+    if (surface) {
+      surface.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      surface.focus();
+    }
     setSelected(null);
   }
 
   function onStageKeyDown(event) {
-    if (event.key === "Escape") setSelected(null);
+    if (event.key !== "Escape") return;
+    const surface = surfaceOf();
+    // Outside the surface (card, zoom buttons, grab bar) the map never sees Escape: forward it.
+    if (surface && !surface.contains(event.target)) closeCard();
+    else setSelected(null);
   }
 
   const whatsapp = <BotLink className="wa-header" href={whatsappUrl} title="WhatsApp" />;

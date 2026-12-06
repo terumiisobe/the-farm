@@ -188,13 +188,22 @@ describe("Dashboard header", () => {
     expect(screen.getByRole("link", { name: NEW_TAB_NAME }).getAttribute("href")).toBe(WHATSAPP_URL);
   });
 
-  it("keeps decorative SVGs aria-hidden", () => {
-    const { container } = show();
+  it.each([
+    ["ready", readyView()],
+    ["loading", { phase: "loading" }],
+    ["unavailable", { phase: "failed", reason: "unavailable" }],
+    ["unauthorized", { phase: "failed", reason: "unauthorized" }],
+  ])("keeps decorative SVGs aria-hidden while %s", (_name, view) => {
+    const { container } = show(view);
     const svgs = container.querySelectorAll("svg");
     expect(svgs.length).toBeGreaterThan(0);
     for (const svg of svgs) {
       const hidden = svg.closest('[aria-hidden="true"]') || svg.closest("a, button");
       expect(hidden, svg.outerHTML.slice(0, 60)).toBeTruthy();
+    }
+    if (view.phase !== "ready") {
+      expect(container.querySelector(".notice-art").getAttribute("aria-hidden")).toBe("true");
+      expect(container.querySelector(".notice-pots").getAttribute("aria-hidden")).toBe("true");
     }
   });
 });
@@ -283,7 +292,49 @@ describe("Dashboard legend and hive card (desktop)", () => {
   });
 });
 
+describe("Dashboard Escape outside the map surface", () => {
+  it.each([
+    ["Fechar detalhes", () => screen.getByRole("button", { name: "Fechar detalhes" })],
+    ["Aproximar", () => screen.getByRole("button", { name: "Aproximar" })],
+  ])("keeps the map in sync when Escape is pressed on %s", (_label, target) => {
+    showReady();
+    fireEvent.click(hive10());
+    fireEvent.keyDown(target(), { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Detalhes da colmeia 10" })).toBeNull();
+    fireEvent.click(hive10());
+    expect(screen.getByRole("region", { name: "Detalhes da colmeia 10" })).toBeTruthy();
+  });
+
+  it("keeps the map in sync when Escape is pressed on the phone grab bar", () => {
+    stubNarrow(true);
+    showReady();
+    fireEvent.click(hive10());
+    fireEvent.keyDown(screen.getByRole("button", { name: "Recolher ficha" }), { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Detalhes da colmeia 10" })).toBeNull();
+    fireEvent.click(hive10());
+    expect(screen.getByRole("region", { name: "Detalhes da colmeia 10" })).toBeTruthy();
+  });
+
+  it("returns focus to the map surface after closing the card", () => {
+    showReady();
+    fireEvent.click(hive10());
+    const close = screen.getByRole("button", { name: "Fechar detalhes" });
+    close.focus();
+    fireEvent.click(close);
+    expect(document.activeElement).toBe(screen.getByRole("application"));
+  });
+});
+
 describe("Dashboard (phone)", () => {
+  it("moves the zoom controls below the floating header card", () => {
+    stubNarrow(true);
+    const { container } = showReady();
+    const controls = container.querySelector(".bb-map__controls");
+    expect(controls).toBeTruthy();
+    // jsdom cannot resolve calc(var()), so assert the rule text instead.
+    expect(css).toMatch(/\.is-narrow[^{}]*\.bb-map__controls\s*\{[^}]*top:\s*calc\([^;]*--app-phone-header/);
+  });
+
   it("puts the total in the header card, no legend, and WhatsApp below the map", () => {
     stubNarrow(true);
     const { container } = showReady();
@@ -315,6 +366,10 @@ describe("Dashboard (phone)", () => {
 
 describe("app.css", () => {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("uses tokens for spacing (no raw 2px/40px spacing values)", () => {
+    expect(stripped).not.toMatch(/(gap|outline-offset|right|left|top|bottom|margin|padding)\s*:[^;]*\b(2|40)px/);
+  });
 
   it("has no hex colours or rgb()/rgba() values", () => {
     expect(stripped).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
