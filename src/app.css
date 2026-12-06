@@ -66,7 +66,7 @@ body {
 .oval--amber ellipse { fill: var(--amber); opacity: 0.55; }
 
 .oval--tr { left: 90%; top: 3%; }
-.oval--tr-sm { left: 80%; top: 7%; }
+.oval--tr-sm { left: 70%; top: 7%; }
 .oval--tc { left: 42%; top: 0; }
 .oval--bl { left: 1%; top: 98%; }
 .oval--br { left: 98%; top: 98%; }
