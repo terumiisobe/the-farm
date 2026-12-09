@@ -864,7 +864,7 @@ body {
   transform-origin: center;
 }
 
-.drift-pots__a { fill: var(--honey-naples); animation: bubble-drift 9s ease-in-out infinite; }
+.drift-pots__a { fill: var(--honey-naples); animation: bubble-drift 9s ease-in-out infinite alternate; }
 .drift-pots__b { fill: var(--honey-jasmine); animation: bubble-drift 7s ease-in-out -2s infinite alternate; }
 .drift-pots__c { fill: var(--honey-vanilla); animation: bubble-drift 10s ease-in-out -4s infinite alternate-reverse; }
 

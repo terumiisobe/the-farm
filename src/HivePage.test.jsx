@@ -278,3 +278,66 @@ describe("HivePage header", () => {
     await waitFor(() => expect(h1.style.fontSize).toBe("9px"));
   });
 });
+
+describe("HivePage review fixes", () => {
+  it("shows loading, not unknown code, while a stale cache lacks the code", async () => {
+    let resolve;
+    const fetch = vi.fn(() => new Promise((r) => { resolve = r; }));
+    page({ storage: seeded(), path: "/hives/10/15", fetch });
+    expect(screen.getByText("Carregando colmeias…")).toBeTruthy();
+    expect(screen.queryByText("Código não cadastrado.")).toBeNull();
+    resolve(ok({ ...SNAPSHOT, hives: [...SNAPSHOT.hives, { code: "15", status: "stable" }] }));
+    await screen.findByRole("region", { name: "Detalhes da colmeia 15" });
+  });
+
+  it("shows unknown code from the cache when the request fails", async () => {
+    page({ storage: seeded(), path: "/hives/10/15", fetch: reject });
+    expect(await screen.findByText("Código não cadastrado.")).toBeTruthy();
+  });
+
+  it("treats a stalled body as a network failure (cache, then none)", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalled = (init) => ({
+        ok: true,
+        status: 200,
+        json: () => new Promise((_, rej) => {
+          init.signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")));
+        }),
+      });
+      const withCache = page({ storage: seeded(), fetch: async (_u, init) => stalled(init) });
+      await vi.advanceTimersByTimeAsync(15001);
+      expect(screen.getByRole("status").textContent).toContain("Sem conexão · dados de");
+      withCache.unmount();
+      page({ fetch: async (_u, init) => stalled(init) });
+      await vi.advanceTimersByTimeAsync(15001);
+      expect(screen.getByText("Sem internet agora.")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows offline with no cache straight away, without fetching", () => {
+    setOnline(false);
+    const fetch = vi.fn();
+    page({ fetch });
+    expect(screen.getByText("Sem internet agora.")).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("starts from the cache with no loading flash when offline", () => {
+    setOnline(false);
+    page({ storage: seeded(), fetch: vi.fn() });
+    expect(screen.queryByText("Carregando colmeias…")).toBeNull();
+    expect(screen.getByRole("region", { name: "Detalhes da colmeia 3" })).toBeTruthy();
+  });
+
+  it("keeps the title Bombus on non-ready screens", async () => {
+    page({ fetch: async () => status(404) });
+    await screen.findByText("Algo deu errado.");
+    expect(document.title).toBe("Bombus");
+    cleanup();
+    page({ fetch: () => new Promise(() => {}) });
+    expect(document.title).toBe("Bombus");
+  });
+});

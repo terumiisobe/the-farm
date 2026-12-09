@@ -23,6 +23,14 @@ export function parseRoute(pathname, hash = "") {
 
 function readToken(hash) {
   const raw = typeof hash === "string" ? hash.replace(/^#/, "") : "";
-  const token = new URLSearchParams(raw).get("t");
-  return token != null && token.trim() !== "" ? token.trim() : null;
+  const match = /(?:^|&)t=([^&]*)/.exec(raw);
+  if (!match) return null;
+  let token;
+  try {
+    token = decodeURIComponent(match[1]);
+  } catch {
+    token = match[1];
+  }
+  token = token.trim();
+  return token !== "" ? token : null;
 }

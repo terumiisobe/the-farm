@@ -25,6 +25,11 @@ describe("parseRoute", () => {
     expect(parseRoute("/hives/10/12", "#t=")).toMatchObject({ token: null });
   });
 
+  it("keeps + in the token", () => {
+    expect(parseRoute("/hives/10/12", "#t=ab+cd")).toMatchObject({ token: "ab+cd" });
+    expect(parseRoute("/hives/10/12", "#x=1&t=a%2Bb")).toMatchObject({ token: "a+b" });
+  });
+
   it("flags malformed hive paths", () => {
     expect(parseRoute("/hives/abc/12", "#t=a")).toEqual({ kind: "invalid-hive" });
     expect(parseRoute("/hives/10", "#t=a")).toEqual({ kind: "invalid-hive" });

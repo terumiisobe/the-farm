@@ -138,6 +138,33 @@ function Footer({ online, savedAt }) {
   );
 }
 
+function outcomeState(outcome, cacheData) {
+  if (outcome.screen === "cache" && cacheData) {
+    return { screen: "data", data: { ...cacheData, pending: false } };
+  }
+  return { screen: outcome.screen === "cache" ? "error" : outcome.screen, data: null };
+}
+
+// Cache read and request plan for a route; also the lazy initial state (no loading flash).
+function startFor(route, store, now) {
+  if (route.kind !== "hive") return { state: { screen: "error", data: null } };
+  const cached = readSnapshot(store, route.meliponarioId, now());
+  const plan = planRequest({ online: globalThis.navigator?.onLine, token: route.token });
+  const cacheData = cached
+    ? { snapshot: cached.snapshot, savedAt: cached.savedAt, fromCache: true, pending: plan.fetch }
+    : null;
+  if (!plan.fetch) {
+    const outcome = resolveSkipped({ reason: plan.reason, hasCache: Boolean(cached) });
+    return { cached, plan, cacheData, state: outcomeState(outcome, cacheData) };
+  }
+  return {
+    cached,
+    plan,
+    cacheData,
+    state: cacheData ? { screen: "data", data: cacheData } : { screen: "loading", data: null },
+  };
+}
+
 /**
  * Public hive page (QR link). Shows one hive card from the cached or fresh meliponário snapshot.
  *
@@ -165,7 +192,7 @@ export default function HivePage({
   const store = storage ?? NO_STORAGE;
   const [attempt, setAttempt] = useState(0);
   // data: { snapshot, savedAt, fromCache, pending } | null. screen: "loading" | "data" | "offline" | "error".
-  const [state, setState] = useState({ screen: "loading", data: null });
+  const [state, setState] = useState(() => startFor(route, store, now).state);
 
   const hiveKey = route.kind === "hive" ? `${route.meliponarioId}/${route.code}/${route.token ?? ""}` : "";
 
@@ -175,64 +202,52 @@ export default function HivePage({
       return undefined;
     }
     const { meliponarioId, token } = route;
-    const cached = readSnapshot(store, meliponarioId, now());
-    const online = globalThis.navigator?.onLine;
-    const plan = planRequest({ online, token });
-    const cacheData = cached
-      ? { snapshot: cached.snapshot, savedAt: cached.savedAt, fromCache: true, pending: plan.fetch }
-      : null;
+    const { cached, plan, cacheData, state: start } = startFor(route, store, now);
+    setState(start);
+    if (!plan.fetch) return undefined;
 
     function settle(outcome) {
       if (outcome.clear) clearSnapshot(store, meliponarioId);
-      if (outcome.screen === "cache" && cacheData) {
-        setState({ screen: "data", data: { ...cacheData, pending: false } });
-      } else {
-        setState({ screen: outcome.screen, data: null });
-      }
+      setState(outcomeState(outcome, cacheData));
     }
-
-    if (!plan.fetch) {
-      settle(resolveSkipped({ reason: plan.reason, hasCache: Boolean(cached) }));
-      return undefined;
-    }
-
-    setState(cacheData ? { screen: "data", data: cacheData } : { screen: "loading", data: null });
 
     const controller = new AbortController();
     let cancelled = false;
     const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
     const doFetch = fetchImpl ?? globalThis.fetch.bind(globalThis);
+    const hasCache = Boolean(cached);
 
     (async () => {
-      let res;
       try {
-        res = await doFetch(`${apiBase}/v1/public/meliponarios/${meliponarioId}`, {
+        const res = await doFetch(`${apiBase}/v1/public/meliponarios/${meliponarioId}`, {
           headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
           signal: controller.signal,
         });
-      } catch (err) {
-        clearTimeout(timer);
         if (cancelled) return;
-        console.error(err);
-        settle(resolveFailure({ failure: "network", hasCache: Boolean(cached) }));
-        return;
-      }
-      clearTimeout(timer);
-      if (cancelled) return;
-      if (!res.ok) {
-        settle(resolveFailure({ failure: res.status, hasCache: Boolean(cached) }));
-        return;
-      }
-      try {
-        const snapshot = parsePublicSnapshot(await res.json());
+        if (!res.ok) {
+          settle(resolveFailure({ failure: res.status, hasCache }));
+          return;
+        }
+        // The timeout also covers reading the body; a failure here is a network failure.
+        const json = await res.json();
         if (cancelled) return;
+        let snapshot;
+        try {
+          snapshot = parsePublicSnapshot(json);
+        } catch (err) {
+          console.error(err);
+          settle(resolveFailure({ failure: 500, hasCache }));
+          return;
+        }
         const savedAt = now();
         saveSnapshot(store, meliponarioId, snapshot, savedAt);
         setState({ screen: "data", data: { snapshot, savedAt, fromCache: false, pending: false } });
       } catch (err) {
         if (cancelled) return;
         console.error(err);
-        settle(resolveFailure({ failure: 500, hasCache: Boolean(cached) }));
+        settle(resolveFailure({ failure: "network", hasCache }));
+      } finally {
+        clearTimeout(timer);
       }
     })();
 
@@ -258,6 +273,8 @@ export default function HivePage({
   if (screen === "data" && data) {
     body = hive ? (
       <HiveCard hive={hive} today={today} />
+    ) : data.pending ? (
+      <Loading />
     ) : (
       <Notice
         icon={<UnknownMark />}

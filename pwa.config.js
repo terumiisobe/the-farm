@@ -9,8 +9,8 @@ export default {
     lang: "pt-BR",
     display: "standalone",
     start_url: "/",
-    background_color: "#fff8e1",
-    theme_color: "#fff8e1",
+    background_color: "#f7f1e5",
+    theme_color: "#f7f1e5",
     icons: [],
   },
   workbox: {
