@@ -11,23 +11,26 @@ opens offline afterwards (for up to 30 days).
 
 ## Behavior
 QR URL: `https://<host>/hives/<meliponarioId>/<code>#t=<token>`, e.g. `/hives/10/12#t=abc…`.
-It is a phone-first single column. There is no map, no legend and no WhatsApp `BotLink`.
-Any other path still renders the dashboard as today.
+It is a phone-first single column. There is no map and no legend. The WhatsApp `BotLink`
+appears only on "Código não cadastrado.". Any other path still renders the dashboard as
+today.
 
 - **Header** (honey-block look from the dashboard): the meliponário name only, as `<h1>`,
-  with no "Colmeia por QR" label. It reads "Bombus" until data is available.
+  with no "Colmeia por QR" label. It reads "Bombus" while loading, on the generic error and
+  on "Sem internet agora.".
   `document.title` is "Colmeia 12 · Meliponário Isobe" when ready, and "Bombus" otherwise.
 - **Ready**: the Proposta A `HiveCard` in a page variant, full width, with no
   "Fechar detalhes" and no bottom-sheet behavior. It is a `region` named "Detalhes da colmeia
   12" and shows:
-  - the "Colmeia" eyebrow, code, and `StatusBadge`;
+  - the "Colmeia" eyebrow and the code;
   - the species chip (common name + italic Latin name), only when present;
   - "Adicionada em", and "Última revisão em" DD/MM/AAAA · "há N dias" ("—" when missing);
+  - a "Status" row with a larger `StatusBadge`, above Notas (as on the canvas);
   - "Notas", with the note or "Sem notas.".
 - **Footer status line** (`role="status"`, below the card):
-  - online, fresh data: a small green dot (`--status-stable`, `aria-hidden`) + "Com internet",
+  - online, fresh data: a small green dot (`--status-stable`, `aria-hidden`) + "Com conexão",
     with no hive count;
-  - offline, from cache: the card stays in place, and the footer has a small red dot
+  - from cache (offline, failed request or link without a token): the card stays in place, and the footer has a small red dot
     (`--status-recovering`) + "Sem conexão · dados de 05/12 às 14:30" (local time when the
     snapshot was saved). There is no banner;
   - while a cached card is shown and the request is still pending, the footer is empty.
@@ -38,18 +41,25 @@ Any other path still renders the dashboard as today.
   - an animated `aria-hidden` icon (two pots filling) and a sliding bar. Under
     `prefers-reduced-motion: reduce` both are static.
 - **Unknown code** (data loaded, code not in it): an `aria-hidden` X icon, the title
-  "Código não cadastrado.", the text "Cadastre a colmeia pelo WhatsApp." (`alert`) and an
-  "Abrir WhatsApp" link button to `WHATSAPP_URL` (owner decision). The lookup covers map hives and
-  off-map hives that have a code.
+  "Código não cadastrado.", the text "Cadastre a colmeia pelo WhatsApp." (`alert`) and the
+  Bombus `BotLink` styled like the dashboard's `.wa-header`, with `title="Abrir WhatsApp"` and
+  `href` = `WHATSAPP_URL`. `WHATSAPP_URL` moves out of `App.jsx` into a shared module (e.g.
+  `src/contact.js`) so both screens import it. The lookup covers map hives and off-map hives
+  that have a code.
 - **No cache + offline**: the title "Sem internet agora.", the text "Abra este link uma vez com
   conexão. Depois ele funciona mesmo sem internet." (`alert`) and the button "Tentar novamente".
-- **States drawn on the canvas as boards 6–8 (copy pending owner approval of those boards):**
-  - invalid/expired token (401/403), missing token or malformed path: "Link inválido ou
-    expirado." / "Peça um novo QR code pelo WhatsApp." (`alert`) + "Abrir WhatsApp" link button. No request is made when the
-    token or path is missing or malformed;
-  - meliponário 404: "Não encontramos este meliponário." / "Confira se o QR code é deste meliponário." (`alert`);
-  - server error online, no cache: "Não foi possível carregar as colmeias agora." /
-    "Tente de novo em alguns instantes." + "Tentar novamente".
+- **Generic error** (one screen for every other failure when there is no usable cache): the
+  header reads "Bombus" (not the meliponário name), the title is "Algo deu errado.", the text
+  is "Tente de novo em alguns instantes." (`alert`), and the button is "Tentar novamente". The
+  UI never distinguishes causes. Errors are caught on the backend from its logs, so the
+  frontend adds no error reporting or logging beyond the existing `console.error`. It covers:
+  - a malformed path;
+  - a missing or empty token with no cache;
+  - 401, 403 and 404 (the cache entry is cleared first, so they always land here);
+  - a server error with no cache.
+
+  There is no separate "link inválido", "meliponário não encontrado" or server-error state. "Tentar
+  novamente" reloads the same URL.
 
 ## Decisions
 - **Token in the URL fragment (`#t=`), one token per meliponário.**
@@ -57,15 +67,16 @@ Any other path still renders the dashboard as today.
     access logs or in `Referer`. A query string or path segment would.
   - A per-meliponário token authorises one request for the whole meliponário, which is what
     lets the first scan cache every hive.
-  - Trade-off: anyone holding any one sticker can read the whole meliponário's public fields.
-    Revoking means rotating the token and reprinting the stickers.
+  - Tokens never expire (owner decision). Trade-off: anyone holding any one sticker can read
+    the whole meliponário's public fields.
   - The page reads the token from `location.hash` and sends it only as a header, never in an
     API URL.
 - **Public endpoint (backend prerequisite, not in this repo):**
   `GET {VITE_API_BASE_URL}/v1/public/meliponarios/{id}` with `Authorization: Bearer <token>`.
   - No `X-User-Id` is sent, and `VITE_USER_ID`/`VITE_MELIPONARIO_ID` are not used on this route.
   - CORS must allow the `Authorization` header from the static-site origin.
-  - Status codes: 200, 401/403 for a bad or expired token, and 404 for an unknown meliponário.
+  - Status codes: 200, 401/403 for a bad token, and 404 for an unknown meliponário. The page
+    treats all three non-200 codes the same way (see the cache rules).
   - Response, with only these fields:
     ```json
     { "meliponarioId": 10, "farmName": "Meliponário Isobe", "updatedAt": "2026-12-05T14:30:00Z",
@@ -74,17 +85,18 @@ Any other path still renders the dashboard as today.
                    "lastInspection": "2026-10-05", "notes": "…" } ] }
     ```
   - It returns no coordinates, address, sections or basemap.
-  - Token issuing (who mints and rotates them, and prints the QR codes) is backend/admin work
-    and out of scope here.
+  - Token issuing (minting the token and printing the QR codes) is backend/admin work and out
+    of scope here.
 - **Own parser.** `src/data/publicSnapshot.js` has `parsePublicSnapshot(json)`. It validates
   `farmName` and `hives`, and keeps only the listed fields: strings trimmed, dates checked
   against `YYYY-MM-DD`, and status via `toStatusKey`. `farmSnapshot.js` (the dashboard) is
   untouched, so there is no dashboard species pass-through in this spec.
 - **Routing without a router dependency.**
   - `parseRoute(pathname, hash)` in `src/data/route.js` returns `{ kind: "dashboard" }`,
-    `{ kind: "hive", meliponarioId, code, token }` or `{ kind: "invalid-hive" }`.
-  - Valid means: the id is digits, the code is decoded and trimmed and non-empty, and the
-    token is non-empty. A trailing slash is allowed.
+    `{ kind: "hive", meliponarioId, code, token }` (`token` is `null` when `#t=` is missing
+    or empty) or `{ kind: "invalid-hive" }`.
+  - A valid path has a digits-only id and a code that is decoded, trimmed and non-empty. A
+    trailing slash is allowed.
   - A new `src/Root.jsx` picks `<App/>` or `<HivePage/>`, and `main.jsx` renders `<Root/>`.
 - **Hosting: Render static site.** Add a Redirects/Rewrites rule: Source `/*`, Destination
   `/index.html`, Action **Rewrite**.
@@ -99,7 +111,7 @@ Any other path still renders the dashboard as today.
   storage and clock), in `localStorage`.
   - Key `bombus:v1:public-meliponario:<id>`, value `{ v: 1, savedAt, json }`.
   - **The token is never stored.** Each sticker already carries it. A link without a token
-    is invalid and does not show the cache.
+    makes no request: it shows the cache with the offline footer, or the error screen.
   - On read, the entry is re-validated with `parsePublicSnapshot`. An invalid entry, or one
     whose age is over 30 days, is removed and counts as absent.
   - Request order:
@@ -107,8 +119,10 @@ Any other path still renders the dashboard as today.
       state.
     - Otherwise, show any valid cache at once, then fetch with the existing 15 s timeout.
     - 200: save and show the fresh data.
-    - Network error, timeout or 5xx: cache → offline footer, or the no-cache state.
-    - 401/403/404: clear the entry and show the matching error.
+    - Network error or timeout: cache → offline footer, or "Sem internet agora.".
+    - 5xx: cache → offline footer, or the error screen.
+    - 401/403/404: **clear the entry**, then show the error screen. Data the server refuses
+      should not keep showing from cache.
 - **Service worker: `vite-plugin-pwa` (approved)** with Workbox `generateSW`. Pin a version
   that supports Vite 5.
   - Settings: `registerType: "autoUpdate"`, precache `**/*.{js,css,html,woff2,svg}`,
@@ -120,14 +134,15 @@ Any other path still renders the dashboard as today.
   - The SW registers on every route.
 
 ## Visuals
-Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem conexão, primeira vez, código não cadastrado, sem internet e sem cache, link inválido, meliponário não encontrado, erro no servidor). Status chip sits in its own larger "Status" row above Notas; online footer reads "Com conexão": https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
+Design canvas, page "Colmeia por QR" (private draft, 6 phone boards: pronta, sem conexão, primeira vez, código não cadastrado, sem internet e sem cache, 6 · Erro genérico). Status chip sits in its own larger "Status" row above Notas; online footer reads "Com conexão": https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
 
 ## Acceptance criteria
 - [ ] Unit `parseRoute`:
   - `("/hives/10/12", "#t=abc")` → hive `{ meliponarioId: "10", code: "12", token: "abc" }`;
   - a trailing slash gives the same result;
   - `%20` in the code decodes;
-  - a missing or empty `t`, `/hives/abc/12`, `/hives/10` and `/hives/10/12/x` → `invalid-hive`;
+  - a missing or empty `t` → hive with `token: null`;
+  - `/hives/abc/12`, `/hives/10` and `/hives/10/12/x` → `invalid-hive`;
   - `/` → `dashboard`.
 - [ ] Unit `parsePublicSnapshot`:
   - keeps only the listed fields and trims `species`/`scientificName`;
@@ -140,8 +155,9 @@ Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem
     removed;
   - **30-day expiry**: 30 days exactly is kept, 30 days + 1 ms is removed (with an injected
     `now`);
-  - the decision table covers offline (skip fetch), 200, network/5xx with and without a
-    cache, and 401/403/404 (cleared).
+  - the decision table covers offline (skip fetch), no token (skip fetch), 200, network and
+    5xx with and without a cache, and 401/403/404 (cleared, then error even when a cache
+    existed).
 - [ ] Unit `hivePage`:
   - `findHive` finds map and coded off-map hives and returns `null` otherwise;
   - `offlineNote(savedAt)` → "Sem conexão · dados de 05/12 às 14:30" (zero-padded, local time).
@@ -151,16 +167,23 @@ Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem
   - the request goes to `/v1/public/meliponarios/10` with `Authorization: Bearer abc` and
     **without** `X-User-Id`;
   - ready shows `heading` level 1 with the meliponário name, `region`
-    "Detalhes da colmeia 3", the dates, the note, and the `status` "Com internet";
+    "Detalhes da colmeia 3", the dates, the "Status" row with the badge above "Notas", the
+    note, and the `status` "Com conexão";
   - there is no "Fechar detalhes", no `application` (map), no WhatsApp link and no
     "Colmeia por QR" text.
 - [ ] RTL states:
   - fetch rejection with a cache → the card plus "Sem conexão · dados de …";
   - rejection without a cache → "Sem internet agora." + "Tentar novamente", and the button
     refetches;
-  - unknown code → "Código não cadastrado." + "Cadastre a colmeia pelo WhatsApp.";
-  - 401 and 403 → "Link inválido ou expirado." and the cache is cleared;
-  - a missing token makes no fetch;
+  - unknown code → "Código não cadastrado." + "Cadastre a colmeia pelo WhatsApp." + `link`
+    "Abrir WhatsApp" with `href` = `WHATSAPP_URL`;
+  - 401, 403 and 404, each with a cache present → `heading` level 1 "Bombus", "Algo deu
+    errado.", "Tente de novo em alguns instantes." and "Tentar novamente". The storage entry
+    is gone, and no status code or cause appears in the text;
+  - 500 without a cache → the same error screen. 500 with a cache → the card + "Sem conexão ·
+    dados de …";
+  - a missing token makes no fetch. It shows the card from the cache, or the error screen
+    without one. A malformed path shows the error screen;
   - first load shows "Carregando colmeias…" and the guardando text.
 - [ ] RTL: after one successful load of `/hives/10/3#t=abc`, rendering `/hives/10/7#t=abc` with
   fetch rejecting shows hive 7 (one request cached all hives). The same with `savedAt` 31 days
@@ -171,8 +194,8 @@ Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem
 - [ ] RTL `Root`: `/` → dashboard, `/hives/10/3` + `#t=abc` → hive page. Existing tests stay
   green.
 - [ ] control-app (dev, mock API, 1440×900): `/hives/<id>/3#t=test-token` shows the region and
-  "Com internet", and `/hives/<id>/99#t=test-token` shows "Código não cadastrado.". With
-  `#t=wrong`, the page shows "Link inválido ou expirado.". Intercept the API with Playwright
+  "Com conexão", and `/hives/<id>/99#t=test-token` shows "Código não cadastrado." and the
+  "Abrir WhatsApp" link. In a fresh context, `#t=wrong` shows "Algo deu errado.". Intercept the API with Playwright
   `route(..., abort)`, then `/hives/<id>/7#t=test-token` shows hive 7 + "Sem conexão · dados de".
   Use a custom Playwright script if `control-app browser` can't set routes, and say so.
 - [ ] Phone + real offline (custom Playwright, 390×844, `npm run build && npx vite preview` +
@@ -210,7 +233,7 @@ Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem
   existing `app.css` scan).
 
 ## Out of scope
-- **Backend prerequisites:** the public endpoint, token minting/rotation/expiry, CORS. This
+- **Backend prerequisites:** the public endpoint, token minting, CORS. This
   page can't ship to users until they exist. Until then, the mock covers development and tests.
 - Generating, printing or managing QR codes. Editing hives or visits, and any offline write
   queue. Dashboard auth.
@@ -220,22 +243,26 @@ Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem
 
 ## Owner decisions (2026-12-09)
 - Signed link (`#t=` token), `vite-plugin-pwa`, Render static site, 30-day cache expiry.
-- "Código não cadastrado." gets an "Abrir WhatsApp" link button.
+- "Código não cadastrado." gets the `BotLink` "Abrir WhatsApp".
+- Tokens never expire. There is no invalid-link or meliponário-not-found state; every load
+  failure without a usable cache shows the single generic "Algo deu errado." screen, with
+  "Bombus" in the header and no frontend error reporting.
 - Build against the local mock that serves the public-endpoint contract above; goes live when
   the backend ships the endpoint and tokens (backend work, outside this repo).
 - Species field names are not in the API yet: the public endpoint defines them, and this spec's
   `species` / `scientificName` are the contract.
 
 ## Open questions (owner)
-1. Approve the copy on canvas boards 6–8 (link inválido, meliponário não encontrado, erro).
+None besides the owner's final approval of this spec (draft → ready).
 
 ## Risks / conflicts
 - No other open spec touches these files (Proposta A restyle is done and merged in PR #15).
 - The SW is global. A bad SW or a stale precache affects the dashboard too. Mitigations are
   `autoUpdate`, `no-cache` on `/sw.js`, and a self-unregistering kill-switch SW kept ready for
   rollback.
-- A leaked sticker exposes one meliponário's public fields, including notes, until the token
-  is rotated. Notes cached on phones persist for up to 30 days, or until a 401/403/404.
+- Tokens never expire, so a leaked sticker exposes one meliponário's public fields, including
+  notes, indefinitely. The owner accepted this. Notes cached on phones persist for up to 30
+  days, or until a 401/403/404.
 - The fragment stays in the browser history and in home-screen shortcuts. That is accepted,
   because the sticker is public anyway.
 - README gains a new public-endpoint contract next to `GET /v1/meliponarios/{id}`. The
