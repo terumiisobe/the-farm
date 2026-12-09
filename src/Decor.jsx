@@ -75,3 +75,35 @@ export function NoticePots() {
     </div>
   );
 }
+
+// Decorative pots in the page-variant card header. They drift like bubbles in water.
+export function DriftPots() {
+  return (
+    <svg className="drift-pots" viewBox="0 0 120 84" aria-hidden="true" focusable="false">
+      <rect className="drift-pots__a" x="70" y="14" width="18" height="24" rx="9" />
+      <rect className="drift-pots__b" x="96" y="38" width="14" height="19" rx="7" />
+      <rect className="drift-pots__c" x="48" y="46" width="10" height="13" rx="5" />
+    </svg>
+  );
+}
+
+// Two pots that fill, for the first-load screen.
+export function LoadingPots() {
+  return (
+    <svg className="loading-pots" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+      <rect className="loading-pots__shell" x="12" y="14" width="22" height="34" rx="11" />
+      <rect className="loading-pots__fill loading-pots__fill--a" x="12" y="14" width="22" height="34" rx="11" />
+      <rect className="loading-pots__shell" x="38" y="26" width="22" height="34" rx="11" />
+      <rect className="loading-pots__fill loading-pots__fill--b" x="38" y="26" width="22" height="34" rx="11" />
+    </svg>
+  );
+}
+
+// Bare X for the unknown-code screen. No tile behind it, so it cannot look like a button.
+export function UnknownMark() {
+  return (
+    <svg className="unknown-mark" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+      <path d="M18 18l36 36M54 18L18 54" fill="none" strokeWidth="8" strokeLinecap="round" />
+    </svg>
+  );
+}

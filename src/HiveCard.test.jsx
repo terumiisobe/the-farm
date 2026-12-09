@@ -135,3 +135,20 @@ describe("HiveCard (phone sheet)", () => {
     expect(screen.queryByRole("button", { name: "Ver ficha" })).toBeNull();
   });
 });
+
+describe("HiveCard (page variant, no onClose)", () => {
+  it("has no close button and no grab bar, even when narrow", () => {
+    show({ onClose: undefined, narrow: true });
+    expect(screen.queryByRole("button", { name: "Fechar detalhes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Recolher ficha|Abrir ficha/ })).toBeNull();
+    expect(screen.getByRole("region", { name: "Detalhes da colmeia 10" })).toBeTruthy();
+  });
+
+  it("puts the Status row with the badge above Notas", () => {
+    const { container } = show({ onClose: undefined });
+    const text = container.textContent;
+    expect(text.indexOf("Status")).toBeGreaterThan(-1);
+    expect(text.indexOf("Status")).toBeLessThan(text.indexOf("Notas"));
+    expect(text).toContain("Recuperando");
+  });
+});

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HiveIcon, StatusBadge } from "./bombus";
 import { formatDate, relativeDays, sheetSummary } from "./data/hiveSummary.js";
+import { DriftPots } from "./Decor.jsx";
 
 function CloseButton({ onClose }) {
   return (
@@ -21,7 +22,7 @@ function Tile({ label, children }) {
   );
 }
 
-function Details({ hive, today }) {
+function Details({ hive, today, statusRow = false }) {
   const added = hive.addedAt || hive.installed;
   const rel = relativeDays(hive.lastInspection, today);
   const last = hive.lastInspection
@@ -40,6 +41,12 @@ function Details({ hive, today }) {
         <Tile label="Adicionada em">{formatDate(added)}</Tile>
         <Tile label="Última revisão em">{last}</Tile>
       </dl>
+      {statusRow ? (
+        <div className="hive-card__status">
+          <h3 className="hive-card__label">Status</h3>
+          <StatusBadge status={hive.status} />
+        </div>
+      ) : null}
       <div className="hive-card__notes">
         <h3 className="hive-card__label">Notas</h3>
         <p className={hive.notes ? "hive-card__note" : "hive-card__note is-empty"}>
@@ -66,6 +73,23 @@ function Details({ hive, today }) {
 export default function HiveCard({ hive, today, narrow = false, onClose }) {
   const [expanded, setExpanded] = useState(true);
   const name = `Detalhes da colmeia ${hive.code}`;
+
+  // Page variant (public hive page): no close button, no bottom sheet.
+  if (!onClose) {
+    return (
+      <section className="hive-card hive-card--page" aria-label={name}>
+        <header className="hive-card__head">
+          <DriftPots />
+          <span className="hive-card__box"><HiveIcon size={32} /></span>
+          <div className="hive-card__title">
+            <span className="hive-card__eyebrow">Colmeia</span>
+            <h2 className="hive-card__code" aria-label={`Colmeia ${hive.code}`}>{String(hive.code)}</h2>
+          </div>
+        </header>
+        <Details hive={hive} today={today} statusRow />
+      </section>
+    );
+  }
 
   if (!narrow) {
     return (

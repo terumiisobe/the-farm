@@ -42,12 +42,31 @@ const snapshot = {
   },
 };
 
+// Public (QR) endpoint: only the public fields, no coordinates, address or basemap.
+const PUBLIC_TOKEN = "test-token";
+const publicSnapshot = {
+  meliponarioId: 10,
+  farmName: raw.farmName,
+  updatedAt: raw.updatedAt ?? new Date().toISOString(),
+  hives: Array.isArray(raw.hives)
+    ? raw.hives.map((h) => ({
+        code: h.code ?? null,
+        status: h.status ?? null,
+        ...(h.species ? { species: h.species } : {}),
+        ...(h.scientificName ? { scientificName: h.scientificName } : {}),
+        addedAt: h.addedAt ?? null,
+        lastInspection: h.lastInspection ?? null,
+        ...(h.notes ? { notes: h.notes } : {}),
+      }))
+    : [],
+};
+
 const server = http.createServer((req, res) => {
   const origin = req.headers.origin || "*";
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "X-User-Id, Accept");
+  res.setHeader("Access-Control-Allow-Headers", "X-User-Id, Accept, Authorization");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -59,6 +78,17 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && /^\/v1\/meliponarios\/\d+$/.test(url.pathname)) {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(snapshot));
+    return;
+  }
+
+  if (req.method === "GET" && /^\/v1\/public\/meliponarios\/\d+$/.test(url.pathname)) {
+    if (req.headers.authorization !== `Bearer ${PUBLIC_TOKEN}`) {
+      res.writeHead(401, { "Content-Type": "text/plain" });
+      res.end("unauthorized");
+      return;
+    }
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(publicSnapshot));
     return;
   }
 
