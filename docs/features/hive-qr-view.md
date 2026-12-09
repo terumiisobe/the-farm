@@ -38,18 +38,18 @@ Any other path still renders the dashboard as today.
   - an animated `aria-hidden` icon (two pots filling) and a sliding bar. Under
     `prefers-reduced-motion: reduce` both are static.
 - **Unknown code** (data loaded, code not in it): an `aria-hidden` X icon, the title
-  "Código não cadastrado." and the text "Cadastre a colmeia pelo WhatsApp." (`alert`). Whether
-  this includes a WhatsApp link button is open question 2. The lookup covers map hives and
+  "Código não cadastrado.", the text "Cadastre a colmeia pelo WhatsApp." (`alert`) and an
+  "Abrir WhatsApp" link button to `WHATSAPP_URL` (owner decision). The lookup covers map hives and
   off-map hives that have a code.
 - **No cache + offline**: the title "Sem internet agora.", the text "Abra este link uma vez com
   conexão. Depois ele funciona mesmo sem internet." (`alert`) and the button "Tentar novamente".
-- **Copy not in the canvas (proposed, confirm: open question 4):**
+- **States drawn on the canvas as boards 6–8 (copy pending owner approval of those boards):**
   - invalid/expired token (401/403), missing token or malformed path: "Link inválido ou
-    expirado." / "Peça um novo QR code pelo WhatsApp." (`alert`). No request is made when the
+    expirado." / "Peça um novo QR code pelo WhatsApp." (`alert`) + "Abrir WhatsApp" link button. No request is made when the
     token or path is missing or malformed;
-  - meliponário 404: "Não encontramos este meliponário." (`alert`);
-  - server error online, no cache: the dashboard's existing "Não foi possível carregar as
-    colmeias agora." + "Tentar novamente".
+  - meliponário 404: "Não encontramos este meliponário." / "Confira se o QR code é deste meliponário." (`alert`);
+  - server error online, no cache: "Não foi possível carregar as colmeias agora." /
+    "Tente de novo em alguns instantes." + "Tentar novamente".
 
 ## Decisions
 - **Token in the URL fragment (`#t=`), one token per meliponário.**
@@ -120,7 +120,7 @@ Any other path still renders the dashboard as today.
   - The SW registers on every route.
 
 ## Visuals
-Design canvas, page "Colmeia por QR" (private draft, 5 phone states: pronta, sem conexão, primeira vez, não encontrada, sem internet e sem cache): https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
+Design canvas, page "Colmeia por QR" (private draft, 8 phone states: pronta, sem conexão, primeira vez, código não cadastrado, sem internet e sem cache, link inválido, meliponário não encontrado, erro no servidor). Status chip sits in its own larger "Status" row above Notas; online footer reads "Com conexão": https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
 
 ## Acceptance criteria
 - [ ] Unit `parseRoute`:
@@ -218,15 +218,16 @@ Design canvas, page "Colmeia por QR" (private draft, 5 phone states: pronta, sem
   still. Writing the cache from the dashboard.
 - Install prompt UX and 192/512 app icons (offline works without them).
 
+## Owner decisions (2026-12-09)
+- Signed link (`#t=` token), `vite-plugin-pwa`, Render static site, 30-day cache expiry.
+- "Código não cadastrado." gets an "Abrir WhatsApp" link button.
+- Build against the local mock that serves the public-endpoint contract above; goes live when
+  the backend ships the endpoint and tokens (backend work, outside this repo).
+- Species field names are not in the API yet: the public endpoint defines them, and this spec's
+  `species` / `scientificName` are the contract.
+
 ## Open questions (owner)
-1. The API field names for species and the Latin name: `species`/`scientificName` (as
-   proposed), or other names?
-2. On "Código não cadastrado.", should "Cadastre a colmeia pelo WhatsApp." be a WhatsApp link
-   button (`WHATSAPP_URL`)? Recommended: yes, a `BotLink` under the text.
-3. Who owns the token endpoint contract (path, `Authorization: Bearer`, expiry, rotation)?
-   Recommended: the backend owner confirms the shape above before this moves to `ready`.
-4. Confirm the copy for the states the canvas doesn't cover (invalid/expired link,
-   meliponário 404, server error).
+1. Approve the copy on canvas boards 6–8 (link inválido, meliponário não encontrado, erro).
 
 ## Risks / conflicts
 - No other open spec touches these files (Proposta A restyle is done and merged in PR #15).
