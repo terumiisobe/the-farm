@@ -1,6 +1,6 @@
 # Hive QR view (public hive page, offline)
 
-**Status:** ready
+**Status:** in progress
 **Branch:** `feat/hive-qr-view`
 
 ## Goal
@@ -75,7 +75,7 @@ today.
   - a server error with no cache.
 
   There is no separate "link inválido", "meliponário não encontrado" or server-error state. "Tentar
-  novamente" reloads the same URL.
+  novamente" refetches in place; it does not reload the URL.
 
 ## Decisions
 - **Token in the URL fragment (`#t=`), one token per meliponário.**
@@ -86,7 +86,7 @@ today.
   - Tokens never expire (owner decision). Trade-off: anyone holding any one sticker can read
     the whole meliponário's public fields.
   - The page reads the token from `location.hash` and sends it only as a header, never in an
-    API URL.
+    API URL. The token is read raw from the fragment, not URL-decoded, so a `+` is kept.
 - **Public endpoint (backend prerequisite, not in this repo):**
   `GET {VITE_API_BASE_URL}/v1/public/meliponarios/{id}` with `Authorization: Bearer <token>`.
   - No `X-User-Id` is sent, and `VITE_USER_ID`/`VITE_MELIPONARIO_ID` are not used on this route.
@@ -133,7 +133,10 @@ today.
   - Request order:
     - If `navigator.onLine === false`, skip the request and use the cache or the no-cache
       state.
-    - Otherwise, show any valid cache at once, then fetch with the existing 15 s timeout.
+    - Otherwise, show any valid cache at once, then fetch with the existing 15 s timeout. The
+      timeout covers reading the body, not only the response headers.
+    - While a stale cache lacks the requested code and the fetch is pending, the page shows
+      the loading screen, not "Código não cadastrado.".
     - 200: save and show the fresh data.
     - Network error or timeout: cache → offline footer, or "Sem internet agora.".
     - 5xx: cache → offline footer, or the error screen.
@@ -153,18 +156,18 @@ today.
 Design canvas, page "Colmeia por QR" (approved 2026-12-09, version 79; private draft, 6 phone boards: pronta, sem conexão, primeira vez, código não cadastrado, sem internet e sem cache, 6 · Erro genérico). Status chip sits in its own larger "Status" row above Notas; online footer reads "Com conexão": https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
 
 ## Acceptance criteria
-- [ ] Unit `parseRoute`:
+- [x] Unit `parseRoute`:
   - `("/hives/10/12", "#t=abc")` → hive `{ meliponarioId: "10", code: "12", token: "abc" }`;
   - a trailing slash gives the same result;
   - `%20` in the code decodes;
   - a missing or empty `t` → hive with `token: null`;
   - `/hives/abc/12`, `/hives/10` and `/hives/10/12/x` → `invalid-hive`;
   - `/` → `dashboard`.
-- [ ] Unit `parsePublicSnapshot`:
+- [x] Unit `parsePublicSnapshot`:
   - keeps only the listed fields and trims `species`/`scientificName`;
   - drops unknown keys (e.g. `lat`, `address`) and bad dates;
   - throws on a missing `farmName` or `hives`.
-- [ ] Unit `snapshotCache`:
+- [x] Unit `snapshotCache`:
   - save → read round-trips per id, and ids don't collide;
   - the stored value contains no token;
   - corrupt JSON, the wrong `v`, or a snapshot that fails the parser reads as absent and is
@@ -174,12 +177,12 @@ Design canvas, page "Colmeia por QR" (approved 2026-12-09, version 79; private d
   - the decision table covers offline (skip fetch), no token (skip fetch), 200, network and
     5xx with and without a cache, and 401/403/404 (cleared, then error even when a cache
     existed).
-- [ ] Unit `hivePage`:
+- [x] Unit `hivePage`:
   - `findHive` finds map and coded off-map hives and returns `null` otherwise;
   - `offlineNote(savedAt)` → "Sem conexão · dados de 05/12 às 14:30" (zero-padded, local time).
-- [ ] Unit `pwa.config.js`: `navigateFallback: "index.html"`, globs include js/css/html/woff2,
+- [x] Unit `pwa.config.js`: `navigateFallback: "index.html"`, globs include js/css/html/woff2,
   `farm-basemap.png` is excluded, and there is no `runtimeCaching`.
-- [ ] RTL `HivePage` (mocked fetch, in-memory storage, fixed `today`/`now`):
+- [x] RTL `HivePage` (mocked fetch, in-memory storage, fixed `today`/`now`):
   - the request goes to `/v1/public/meliponarios/10` with `Authorization: Bearer abc` and
     **without** `X-User-Id`;
   - ready shows `heading` level 1 "Bem-vindo ao <name>" (no "!"), `region`
@@ -187,7 +190,7 @@ Design canvas, page "Colmeia por QR" (approved 2026-12-09, version 79; private d
     note, and the `status` "Com conexão";
   - there is no "Fechar detalhes", no `application` (map), no WhatsApp link and no
     "Colmeia por QR" text.
-- [ ] RTL states:
+- [x] RTL states:
   - fetch rejection with a cache → the card plus "Sem conexão · dados de …";
   - rejection without a cache → "Sem internet agora." + "Tentar novamente", and the button
     refetches;
@@ -202,28 +205,32 @@ Design canvas, page "Colmeia por QR" (approved 2026-12-09, version 79; private d
   - a missing token makes no fetch. It shows the card from the cache, or the error screen
     without one. A malformed path shows the error screen;
   - first load shows "Carregando colmeias…" and the guardando text.
-- [ ] RTL: after one successful load of `/hives/10/3#t=abc`, rendering `/hives/10/7#t=abc` with
+- [x] RTL: after one successful load of `/hives/10/3#t=abc`, rendering `/hives/10/7#t=abc` with
   fetch rejecting shows hive 7 (one request cached all hives). The same with `savedAt` 31 days
   ago shows "Sem internet agora.".
-- [ ] Unit `fitLine` (pure helper in `src/data/`, injected measure function): shrinks in 0.5px
+- [x] Unit `fitLine` (pure helper in `src/data/`, injected measure function): shrinks in 0.5px
   steps from 34 until it fits, never below 9, and returns the 1.3× name size.
-- [ ] RTL: the unknown-code `link` "Abrir WhatsApp" is not inside the `alert` box.
-- [ ] Test (CSS scan of `app.css`): the loading and bubble-drift animations sit inside or are cancelled by
+- [x] RTL: the unknown-code `link` "Abrir WhatsApp" is not inside the `alert` box.
+- [x] Test (CSS scan of `app.css`): the loading and bubble-drift animations sit inside or are cancelled by
   `@media (prefers-reduced-motion: reduce)`, the dots use `var(--status-stable)` and
   `var(--status-recovering)`, and there are no hex colours.
-- [ ] RTL `Root`: `/` → dashboard, `/hives/10/3` + `#t=abc` → hive page. Existing tests stay
+- [x] RTL `Root`: `/` → dashboard, `/hives/10/3` + `#t=abc` → hive page. Existing tests stay
   green.
-- [ ] control-app (dev, mock API, 1440×900): `/hives/<id>/3#t=test-token` shows the region and
+- [x] control-app (dev, mock API, 1440×900): `/hives/<id>/3#t=test-token` shows the region and
   "Com conexão", and `/hives/<id>/99#t=test-token` shows "Código não cadastrado." and the
   "Abrir WhatsApp" link. In a fresh context, `#t=wrong` shows "Algo deu errado.". Intercept the API with Playwright
   `route(..., abort)`, then `/hives/<id>/7#t=test-token` shows hive 7 + "Sem conexão · dados de".
   Use a custom Playwright script if `control-app browser` can't set routes, and say so.
-- [ ] Phone + real offline (custom Playwright, 390×844, `npm run build && npx vite preview` +
+- [x] Phone + real offline (custom Playwright, 390×844, `npm run build && npx vite preview` +
   mock): online scan of hive 3, wait for `navigator.serviceWorker.ready`,
   `context.setOffline(true)`, open hive 7 → it renders. With `reducedMotion: "reduce"` the
   loading bar does not animate. Report it as not verified if this isn't run.
-- [ ] `npm test` and `npm run build` are green. `dist/` has `sw.js` and
+- [x] `npm test` and `npm run build` are green. `dist/` has `sw.js` and
   `manifest.webmanifest`. Nothing under `src/bombus/` changed (except our `*.test.jsx`).
+
+Tester evidence: all PASS, including the control-app run and the real offline phone run at
+390×844 (service worker served offline, reduced motion gives 0 animations, no page scroll,
+`h1` on one line). 197 tests green.
 
 ## Likely files
 - `src/main.jsx` (render `<Root/>`, register the SW), `src/Root.jsx` (new), `src/HivePage.jsx`

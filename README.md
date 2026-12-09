@@ -77,6 +77,36 @@ Each hive uses these fields:
 
 Portuguese status words (`estavel`, `perdida`, and the rest) still map through `toStatusKey`. A missing status stays `unknown`.
 
+## Hive QR page
+
+Each hive box carries a QR sticker. It opens a phone-first page for one hive; there is no map. Any other path still renders the dashboard.
+
+```
+https://<host>/hives/<meliponarioId>/<code>#t=<token>
+```
+
+For example `/hives/10/12#t=<token>`. The token is in the fragment, so it never reaches the static host or the API URL. The page sends it only as `Authorization: Bearer <token>`. It is read raw (not URL-decoded, so `+` is kept) and is never stored. A malformed path, or a link without a token and with no cache, shows `Algo deu errado.`
+
+**Backend prerequisite (not in this repo).** The page reads `GET {VITE_API_BASE_URL}/v1/public/meliponarios/{id}` with `Authorization: Bearer <token>`. No `X-User-Id` is sent, and `VITE_USER_ID` / `VITE_MELIPONARIO_ID` are not used. CORS must allow the `Authorization` header from the site origin. Until the endpoint and tokens exist, the page cannot ship to users.
+
+```json
+{ "meliponarioId": 10, "farmName": "Meliponário Isobe", "updatedAt": "2026-12-05T14:30:00Z",
+  "hives": [ { "code": "12", "status": "stable", "species": "Jataí",
+               "scientificName": "Tetragonisca angustula", "addedAt": "2024-08-14",
+               "lastInspection": "2026-10-05", "notes": "…" } ] }
+```
+
+Only these fields are read: `farmName`, `updatedAt` and, per hive, `code`, `status`, `species`, `scientificName`, `addedAt`, `lastInspection`, `notes`. Dates are `YYYY-MM-DD`. No coordinates, address, sections or basemap. Status codes: 200 is saved and shown. 401, 403 and 404 clear the cached entry and show `Algo deu errado.`. A network error, a timeout (15 s, including the body read) or a 5xx shows the cache with the offline footer, or the error screen when there is no cache (`Sem internet agora.` for network errors and timeouts). The UI never says which cause.
+
+**Offline.** The first successful load stores the whole meliponário in `localStorage` (`bombus:v1:public-meliponario:<id>`), so every other hive's QR opens offline. An entry older than 30 days, or one that fails validation, is removed. The token is never stored: a link without a token makes no request and shows the cache with `Sem conexão · dados de DD/MM às HH:MM`, or the error screen.
+
+**PWA.** `vite-plugin-pwa` generates a service worker (`sw.js`, `autoUpdate`) and `manifest.webmanifest`; options live in `pwa.config.js`. It precaches js, css, html, woff2 and svg (not `farm-basemap.png`) and serves `index.html` for deep links offline. It never caches the API. It is off in `npm run dev`.
+
+**Render static site.** In the dashboard:
+
+- Redirects/Rewrites: Source `/*`, Destination `/index.html`, Action **Rewrite**. Existing files (`/assets/*`, `/sw.js`, `/manifest.webmanifest`) are served first.
+- Headers: path `/sw.js`, `Cache-Control: no-cache`, so service-worker updates reach phones.
+
 ## Basemap
 
 The map paints one basemap. A farm still wins when the payload includes `basemap.image` and `basemap.bounds` and that image loads, or when the local operator still is composed in because the GET omitted a picture. Free EOX Sentinel-2 Cloudless 2025 tiles are the fallback when the still fails before it decodes. The `fallback` image is the offline sample, and it is also the paint after every live tile has failed. No account and no API key.

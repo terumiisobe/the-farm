@@ -46,3 +46,4 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Hive map](./hive-map.md) covers map presence, hive selection/details, zoom, and legend filtering.
 - [Basemap](./basemap.md) covers the operator still on `/` (EOX only after still decode failure — not harness-driveable).
 - [WhatsApp bot link](./whatsapp-link.md) covers the header BotLink and its `wa.me` target.
+- [Hive QR view](./hive-qr-view.md) covers the public hive page at `/hives/<id>/<code>#t=<token>`: ready, unknown code, error, cached and real-offline states.
