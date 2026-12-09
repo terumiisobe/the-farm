@@ -141,6 +141,8 @@
  "hives": [
   {
    "code": "1",
+   "species": "Jataí",
+   "scientificName": "Tetragonisca angustula",
    "lat": -25.761895097774243,
    "lng": -49.189356741758246,
    "status": "stable",
@@ -159,6 +161,8 @@
   },
   {
    "code": "3",
+   "species": "Jataí",
+   "scientificName": "Tetragonisca angustula",
    "lat": -25.761941528616852,
    "lng": -49.18937519230769,
    "status": "recovering",
@@ -197,6 +201,8 @@
   },
   {
    "code": "7",
+   "species": "Mandaçaia",
+   "scientificName": "Melipona quadrifasciata",
    "lat": -25.7621023481717,
    "lng": -49.18929296703297,
    "status": "stable",

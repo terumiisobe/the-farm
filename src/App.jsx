@@ -9,8 +9,8 @@ import {
 import { loadFarm, LOADING, localFarmLoad, readFarmSource } from "./data/farmSnapshot.js";
 import { farmViewKey, resolveFarmView } from "./data/resolveFarmView.js";
 import { pinLatLng } from "./data/statusMap.js";
+import { WHATSAPP_URL } from "./contact.js";
 
-const WHATSAPP_URL = "https://wa.me/5541987414789";
 const PROBE_TIMEOUT_MS = 8000;
 const PRELOAD_NEIGHBOUR_TILES = false;
 const SOURCE = readFarmSource(import.meta.env);
