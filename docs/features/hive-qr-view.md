@@ -1,6 +1,6 @@
 # Hive QR view (public hive page, offline)
 
-**Status:** draft
+**Status:** ready
 **Branch:** `feat/hive-qr-view`
 
 ## Goal
@@ -15,17 +15,31 @@ It is a phone-first single column. There is no map and no legend. The WhatsApp `
 appears only on "Código não cadastrado.". Any other path still renders the dashboard as
 today.
 
-- **Header** (honey-block look from the dashboard): the meliponário name only, as `<h1>`,
-  with no "Colmeia por QR" label. It reads "Bombus" while loading, on the generic error and
-  on "Sem internet agora.".
-  `document.title` is "Colmeia 12 · Meliponário Isobe" when ready, and "Bombus" otherwise.
+- **Header** (36px honey logo + one line, as on the canvas), the same on every hive-route
+  screen (ready, offline, loading, no cache, unknown code):
+  - an `<h1>` reading "Bem-vindo ao **<meliponário name>**", with no "!" and no
+    "Colmeia por QR" label. The prefix is muted (`--ink-muted`, regular); the name is bold,
+    `--ink`, at 1.3× the prefix size.
+  - It always stays on a single line: the line is measured (`scrollWidth` vs `clientWidth`),
+    starting at 34px and shrinking in 0.5px steps (min 9px) until it fits beside the logo. It
+    re-measures after `document.fonts.ready` and on resize. No wrapping, no ellipsis.
+  - When the name is not known yet (loading with no cache, no cache + offline), the name part
+    reads "Bombus".
+  - The generic error header reads "**Bombus** - assistente de manejo" (same one-line fit,
+    "Bombus" as the bold part).
+- `document.title` is "Colmeia 12 · <meliponário name>" when ready, and "Bombus" otherwise.
 - **Ready**: the Proposta A `HiveCard` in a page variant, full width, with no
-  "Fechar detalhes" and no bottom-sheet behavior. It is a `region` named "Detalhes da colmeia
+  "Fechar detalhes" and no bottom-sheet behavior. The card always fills the viewport between
+  the header and the footer and the page never scrolls (`100dvh` layout): header, species,
+  tiles and status keep their size, and Notas takes the remaining height and scrolls inside
+  itself when long. The decorative pots in the card header drift slowly like bubbles in water
+  (7–10 s each, alternating, rise/sway/scale/fade); static under reduced motion. It is a `region` named "Detalhes da colmeia
   12" and shows:
   - the "Colmeia" eyebrow and the code;
   - the species chip (common name + italic Latin name), only when present;
   - "Adicionada em", and "Última revisão em" DD/MM/AAAA · "há N dias" ("—" when missing);
-  - a "Status" row with a larger `StatusBadge`, above Notas (as on the canvas);
+  - a "Status" row with an enlarged `StatusBadge` (about 1.45×, via app CSS, not by editing
+    `src/bombus/`), above Notas (as on the canvas);
   - "Notas", with the note or "Sem notas.".
 - **Footer status line** (`role="status"`, below the card):
   - online, fresh data: a small green dot (`--status-stable`, `aria-hidden`) + "Com conexão",
@@ -40,16 +54,18 @@ today.
     sem internet.";
   - an animated `aria-hidden` icon (two pots filling) and a sliding bar. Under
     `prefers-reduced-motion: reduce` both are static.
-- **Unknown code** (data loaded, code not in it): an `aria-hidden` X icon, the title
+- **Unknown code** (data loaded, code not in it): a bare `aria-hidden` X icon (no tile behind
+  it, so it can't be mistaken for a button), the title
   "Código não cadastrado.", the text "Cadastre a colmeia pelo WhatsApp." (`alert`) and the
   Bombus `BotLink` styled like the dashboard's `.wa-header`, with `title="Abrir WhatsApp"` and
-  `href` = `WHATSAPP_URL`. `WHATSAPP_URL` moves out of `App.jsx` into a shared module (e.g.
+  `href` = `WHATSAPP_URL`. The button sits outside the message box, centred near the bottom of
+  the screen with generous bottom margin (72px on the 844px board). `WHATSAPP_URL` moves out of `App.jsx` into a shared module (e.g.
   `src/contact.js`) so both screens import it. The lookup covers map hives and off-map hives
   that have a code.
 - **No cache + offline**: the title "Sem internet agora.", the text "Abra este link uma vez com
   conexão. Depois ele funciona mesmo sem internet." (`alert`) and the button "Tentar novamente".
 - **Generic error** (one screen for every other failure when there is no usable cache): the
-  header reads "Bombus" (not the meliponário name), the title is "Algo deu errado.", the text
+  header reads "Bombus - assistente de manejo" (not the meliponário name), the title is "Algo deu errado.", the text
   is "Tente de novo em alguns instantes." (`alert`), and the button is "Tentar novamente". The
   UI never distinguishes causes. Errors are caught on the backend from its logs, so the
   frontend adds no error reporting or logging beyond the existing `console.error`. It covers:
@@ -134,7 +150,7 @@ today.
   - The SW registers on every route.
 
 ## Visuals
-Design canvas, page "Colmeia por QR" (private draft, 6 phone boards: pronta, sem conexão, primeira vez, código não cadastrado, sem internet e sem cache, 6 · Erro genérico). Status chip sits in its own larger "Status" row above Notas; online footer reads "Com conexão": https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
+Design canvas, page "Colmeia por QR" (approved 2026-12-09, version 79; private draft, 6 phone boards: pronta, sem conexão, primeira vez, código não cadastrado, sem internet e sem cache, 6 · Erro genérico). Status chip sits in its own larger "Status" row above Notas; online footer reads "Com conexão": https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
 
 ## Acceptance criteria
 - [ ] Unit `parseRoute`:
@@ -166,7 +182,7 @@ Design canvas, page "Colmeia por QR" (private draft, 6 phone boards: pronta, sem
 - [ ] RTL `HivePage` (mocked fetch, in-memory storage, fixed `today`/`now`):
   - the request goes to `/v1/public/meliponarios/10` with `Authorization: Bearer abc` and
     **without** `X-User-Id`;
-  - ready shows `heading` level 1 with the meliponário name, `region`
+  - ready shows `heading` level 1 "Bem-vindo ao <name>" (no "!"), `region`
     "Detalhes da colmeia 3", the dates, the "Status" row with the badge above "Notas", the
     note, and the `status` "Com conexão";
   - there is no "Fechar detalhes", no `application` (map), no WhatsApp link and no
@@ -177,7 +193,8 @@ Design canvas, page "Colmeia por QR" (private draft, 6 phone boards: pronta, sem
     refetches;
   - unknown code → "Código não cadastrado." + "Cadastre a colmeia pelo WhatsApp." + `link`
     "Abrir WhatsApp" with `href` = `WHATSAPP_URL`;
-  - 401, 403 and 404, each with a cache present → `heading` level 1 "Bombus", "Algo deu
+  - 401, 403 and 404, each with a cache present → `heading` level 1 "Bombus - assistente de
+    manejo", "Algo deu
     errado.", "Tente de novo em alguns instantes." and "Tentar novamente". The storage entry
     is gone, and no status code or cause appears in the text;
   - 500 without a cache → the same error screen. 500 with a cache → the card + "Sem conexão ·
@@ -188,7 +205,10 @@ Design canvas, page "Colmeia por QR" (private draft, 6 phone boards: pronta, sem
 - [ ] RTL: after one successful load of `/hives/10/3#t=abc`, rendering `/hives/10/7#t=abc` with
   fetch rejecting shows hive 7 (one request cached all hives). The same with `savedAt` 31 days
   ago shows "Sem internet agora.".
-- [ ] Test (CSS scan of `app.css`): the loading animations sit inside or are cancelled by
+- [ ] Unit `fitLine` (pure helper in `src/data/`, injected measure function): shrinks in 0.5px
+  steps from 34 until it fits, never below 9, and returns the 1.3× name size.
+- [ ] RTL: the unknown-code `link` "Abrir WhatsApp" is not inside the `alert` box.
+- [ ] Test (CSS scan of `app.css`): the loading and bubble-drift animations sit inside or are cancelled by
   `@media (prefers-reduced-motion: reduce)`, the dots use `var(--status-stable)` and
   `var(--status-recovering)`, and there are no hex colours.
 - [ ] RTL `Root`: `/` → dashboard, `/hives/10/3` + `#t=abc` → hive page. Existing tests stay
@@ -252,8 +272,11 @@ Design canvas, page "Colmeia por QR" (private draft, 6 phone boards: pronta, sem
 - Species field names are not in the API yet: the public endpoint defines them, and this spec's
   `species` / `scientificName` are the contract.
 
+- Approved 2026-12-09 after the canvas review: welcome header, one-line fit, bubble drift,
+  full-height card, button outside the box, "Bombus - assistente de manejo" error header.
+
 ## Open questions (owner)
-None besides the owner's final approval of this spec (draft → ready).
+None.
 
 ## Risks / conflicts
 - No other open spec touches these files (Proposta A restyle is done and merged in PR #15).
