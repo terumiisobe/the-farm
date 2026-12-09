@@ -102,7 +102,7 @@ All copy above is proposed Portuguese UI text. The owner confirms it when the sp
   cache in this spec (open question 4).
 
 ## Visuals
-Design canvas: (lead adds link)
+Design canvas, page "Colmeia por QR" (private draft, 5 phone states: pronta, sem conexão, primeira vez, não encontrada, sem internet e sem cache): https://claude.ai/artifact/YT4157ADEqfwhikjzjGdGF
 
 ## Acceptance criteria
 - [ ] Unit: `parseRoute` maps `/hives/10/12` → hive `{ meliponarioId: "10", code: "12" }`,

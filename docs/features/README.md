@@ -6,5 +6,5 @@ The lead agent keeps this table current; `/lead status` reads it.
 
 | Feature | Status | Branch | PR |
 |---|---|---|---|
-| [Proposta A restyle](./proposta-a-restyle.md) | in progress | `feat/proposta-a-restyle` | — |
+| [Proposta A restyle](./proposta-a-restyle.md) | done | `feat/proposta-a-restyle` | [#15](https://github.com/terumiisobe/the-farm/pull/15) |
 | [Hive QR view](./hive-qr-view.md) | draft | `feat/hive-qr-view` | — |
