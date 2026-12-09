@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App, { probeTile } from "./App.jsx";
 
@@ -150,6 +150,8 @@ async function renderApiFarm(name, images) {
   vi.stubGlobal("fetch", async () => snapshotResponse(apiFarm(name)));
   const view = render(<App source={API} />);
   await screen.findByRole("heading", { level: 1, name });
+  // The heading can land before the map has measured itself and drawn the still.
+  await waitFor(() => expect(view.container.querySelector(".bb-map__image")).not.toBeNull());
   return view;
 }
 
@@ -237,6 +239,7 @@ describe("App", () => {
       const { container } = render(<App source={API} />);
 
       expect(await screen.findByRole("heading", { level: 1, name: "Sítio Still" })).toBeTruthy();
+      await waitFor(() => expect(container.querySelector(".bb-map__image")).not.toBeNull());
       expect(container.querySelector(".bb-map__image").getAttribute("src")).toBe("/assets/farm-basemap.png");
       expect(container.querySelector(".bb-map__tile")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("");

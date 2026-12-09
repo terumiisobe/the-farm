@@ -34,9 +34,17 @@ Models are pinned in `.claude/agents/*.md`; don't override them per call unless 
 - Check the specs' "Likely files" against each other and against open PRs: overlapping
   features run one after another, never in parallel.
 - Add each spec to `docs/features/README.md` as `draft`.
+- Visual aids, made by you (subagents have no Skill or Artifact tool), only where the feature needs them:
+  | Feature touches | Make | Feeds the spec |
+  |---|---|---|
+  | a new or changed screen, panel or card | a Design canvas with the Bombus design system (Artifact `quickstart`, intent `design`) | Behavior matches the approved mockup |
+  | charts, the legend, status colours or counts | load the `dataviz` skill; run its palette validator | its findings become acceptance criteria |
+  | data flow, loading or fallback logic | load the `artifact-diagramming` skill; draw it from the real code | Risks / conflicts, plus any bug it reveals |
+  Put each link under the spec's "Visuals". They are private drafts: never commit them or copy their
+  markup into `src/`; Bombus tokens, Portuguese UI copy and CLAUDE.md rules still win.
 
 ## 2. Discuss with the user
-- Summarize each spec in ≤5 lines. Ask only the questions whose answer changes what gets built,
+- Summarize each spec in ≤5 lines, with its Visuals links. Ask only the questions whose answer changes what gets built,
   with your recommendation first (AskUserQuestion for real forks).
 - Build nothing until the user approves; then set status `ready`.
 

@@ -1,16 +1,16 @@
 # WhatsApp bot link
 
-The WhatsApp bot link sits in the dashboard header and opens the Bombus WhatsApp bot in a new tab. There is no full-width strip under the map. The dashboard itself has no chat UI.
+The WhatsApp bot link sits in the dashboard header row (desktop, right edge aligned with the map's right edge) and opens the Bombus WhatsApp bot in a new tab. On phone it moves to a full-width bar at the bottom of the screen, below the map and never over it. The dashboard itself has no chat UI.
 
 ## Sub-features
 
 - `wa-visible` shows the BotLink in the header with a short visible title such as `WhatsApp`.
 - `wa-target` points at the configured `wa.me` URL and opens in a new tab.
-- `wa-header-only` has no BotLink sibling under the map.
+- `wa-header-only` has no BotLink under the map on desktop (it is in the header row).
 
 ## How to get to it (user POV)
 
-- Open the app root. The WhatsApp control is in the header opposite the farm name.
+- Open the app root. On desktop the WhatsApp control is at the right end of the header row, after the farm name.
 
 ## Driving it with control-app
 
@@ -28,6 +28,7 @@ Preconditions:
 
 ## Gotchas
 
+- The phone bar (`.wa-bar`, below the map) needs a custom Playwright viewport < 640px; the harness is fixed at 1440×900. Report it as not verified otherwise.
 - Do not treat an external WhatsApp page load as proof — network/account state is out of scope. `href` + visible link + `target=_blank` are the observables.
 - The placeholder URL may be exactly `https://wa.me/` with no number; assert the prefix, not a specific phone.
 - If `WHATSAPP_URL` changes, update the expected prefix in this file; do not skip the href check.

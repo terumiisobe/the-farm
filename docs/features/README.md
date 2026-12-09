@@ -6,3 +6,4 @@ The lead agent keeps this table current; `/lead status` reads it.
 
 | Feature | Status | Branch | PR |
 |---|---|---|---|
+| [Proposta A restyle](./proposta-a-restyle.md) | in progress | `feat/proposta-a-restyle` | — |

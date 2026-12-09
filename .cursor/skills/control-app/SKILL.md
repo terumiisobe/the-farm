@@ -7,7 +7,7 @@ description: "Prove Bombus dashboard UI changes by launching the Vite app, drivi
 
 Drive the **Bombus** React 18 + Vite farm dashboard the way a user does: launch the real app, exercise mapped features, capture proof. Read this cold mid-task — do not invent alternate ports, fixtures, or selectors.
 
-Desktop-first. Single screen: slim farm-name header with WhatsApp, view-only hive map filling the rest of the viewport (no page scroll). The app loads farm data via `GET /v1/meliponarios/{id}`. For verification, `control-app launch` starts a local mock of that GET (from `src/data/example-farm.json`: 4 setores, 21 colmeias, operator still) so doctor/drive do not need Render CORS.
+Desktop-first. Single screen: farm-name header (honey block, name, WhatsApp link; a floating card on phone), view-only hive map filling the rest of the viewport (no page scroll). The app loads farm data via `GET /v1/meliponarios/{id}`. For verification, `control-app launch` starts a local mock of that GET (from `src/data/example-farm.json`: 4 setores, 21 colmeias, operator still) so doctor/drive do not need Render CORS.
 
 ## Launch
 
@@ -55,8 +55,8 @@ Harness: Playwright Core against system Chrome via `control-app browser …`. Pr
 | Hive map | `role=application` name `/Mapa das colmeias/` (aria default; legend title may be omitted) |
 | Zoom in / out / fit | buttons `Aproximar`, `Afastar`, `Enquadrar todas as colmeias` |
 | Hive marker | button name `/Colmeia <code>, <status label>/` e.g. `Colmeia 1, Estável` |
-| Hive details | `role=region` (section) `Detalhes da colmeia <code>`; close `Fechar detalhes` |
-| Legend chip | button with status label (`Estável`, `Desenvolvendo`, …), `aria-pressed` |
+| Hive details | `role=region` (section) `Detalhes da colmeia <code>`; close `Fechar detalhes`; phone sheet grab bar `Recolher ficha` / `Abrir ficha` (`aria-expanded`) |
+| Legend | text card at the map's top-left: `21 colmeias ao todo` and one row per status with its count (not buttons; no filter) |
 | WhatsApp | `header` link name `/WhatsApp/` → `https://wa.me/` (placeholder in `src/App.jsx`) |
 
 ```bash
@@ -67,7 +67,9 @@ control-app browser screenshot --path "$CONTROL_APP_ARTIFACTS/hive-map/selected.
 control-app browser snapshot --aria --path "$CONTROL_APP_ARTIFACTS/hive-map/selected.aria.txt"
 ```
 
-Browser commands share one long-lived daemon page per `CONTROL_APP_RUN_ID` (Unix socket under the run state dir), so selection/zoom/legend state carries across steps. `control-app cleanup` and `control-app browser stop` tear that daemon down.
+The harness viewport is fixed at 1440×900 (`scripts/lib/browser-daemon.mjs`, `doctor.mjs`), so the phone layout (< 640px) is not reachable with `control-app browser`. Phone checks need a custom Playwright viewport; otherwise report them as not verified.
+
+Browser commands share one long-lived daemon page per `CONTROL_APP_RUN_ID` (Unix socket under the run state dir), so selection/zoom state carries across steps. `control-app cleanup` and `control-app browser stop` tear that daemon down.
 
 For on-screen / video proof, set `CONTROL_APP_HEADED=1` before the first `control-app browser …` command so the daemon opens a visible Chrome window (default is headless).
 
